@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
+import '../theme/app_shadows.dart';
+import '../theme/app_spacing.dart';
+
+class AppCard extends StatelessWidget {
+  const AppCard({
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(AppSpacing.md),
+    this.color = AppColors.warmSurface,
+    this.showShadow = false,
+    super.key,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  final bool showShadow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.large,
+        border: Border.all(color: AppColors.outline),
+        boxShadow: showShadow ? AppShadows.soft : null,
+      ),
+      child: Material(
+        color: color,
+        borderRadius: AppRadius.large,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          borderRadius: AppRadius.large,
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}

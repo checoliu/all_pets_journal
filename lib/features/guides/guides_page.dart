@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_tag.dart';
+import '../../core/widgets/page_header.dart';
+import '../../core/widgets/pet_avatar.dart';
+import '../../core/widgets/responsive_page.dart';
+import '../../data/mock/mock_providers.dart';
+import '../../models/guide.dart';
+import '../../models/pet.dart';
+
+class GuidesPage extends ConsumerStatefulWidget {
+  const GuidesPage({super.key});
+
+  @override
+  ConsumerState<GuidesPage> createState() => _GuidesPageState();
+}
+
+class _GuidesPageState extends ConsumerState<GuidesPage> {
+  String? _selectedCategory;
+
+  @override
+  Widget build(BuildContext context) {
+    final pet = ref.watch(currentPetProvider);
+    final guides = ref.watch(filteredGuidesProvider);
+    final categories = ref.watch(filteredGuideCategoriesProvider);
+    final effectiveCategory =
+        categories.any((category) => category.id == _selectedCategory)
+        ? _selectedCategory
+        : null;
+    final visibleGuides = effectiveCategory == null
+        ? guides
+        : guides
+              .where((guide) => guide.categoryId == effectiveCategory)
+              .toList();
+
+    return ColoredBox(
+      key: const Key('guides-page'),
+      color: AppColors.warmWhite,
+      child: ResponsivePage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PageHeader(
+              title: '饲养攻略',
+              subtitle: '只显示适合${pet.name}的${pet.species.label}内容',
+              trailing: PetAvatar(pet: pet, size: 46),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              color: Color(pet.avatarColorValue).withValues(alpha: 0.25),
+              child: Row(
+                children: [
+                  const Icon(Icons.tune_rounded, color: AppColors.orange),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      '当前过滤：${pet.species.label} · ${pet.breed}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  AppTag(
+                    key: const Key('guide-species-filter'),
+                    label: pet.species.label,
+                    color: AppColors.warmSurface,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('全部'),
+                    selected: effectiveCategory == null,
+                    onSelected: (_) => setState(() => _selectedCategory = null),
+                  ),
+                  for (final category in categories) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    ChoiceChip(
+                      label: Text(category.name),
+                      selected: effectiveCategory == category.id,
+                      onSelected: (_) =>
+                          setState(() => _selectedCategory = category.id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              '${visibleGuides.length} 篇精选内容',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final guide in visibleGuides) ...[
+              _GuideCard(
+                guide: guide,
+                onTap: () => context.push('/guides/${guide.id}'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideCard extends StatelessWidget {
+  const _GuideCard({required this.guide, required this.onTap});
+
+  final GuideArticle guide;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: Key('guide-card-${guide.id}'),
+      onTap: onTap,
+      padding: EdgeInsets.zero,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 520;
+          final cover = Container(
+            width: compact ? double.infinity : 180,
+            height: compact ? 132 : 150,
+            decoration: BoxDecoration(
+              color: Color(guide.coverColorValue),
+              borderRadius: compact
+                  ? const BorderRadius.vertical(top: Radius.circular(24))
+                  : const BorderRadius.horizontal(left: Radius.circular(24)),
+            ),
+            child: Icon(
+              PetAvatar.iconFor(guide.species),
+              size: 52,
+              color: AppColors.ink.withValues(alpha: 0.62),
+            ),
+          );
+          final body = Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  guide.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  guide.summary,
+                  maxLines: compact ? 3 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [for (final tag in guide.tags) AppTag(label: tag)],
+                ),
+              ],
+            ),
+          );
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [cover, body],
+            );
+          }
+          return Row(
+            children: [
+              cover,
+              Expanded(child: body),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,175 @@
+import 'package:all_pets_journal/app/app.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  String initialLocation = '/home',
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    ProviderScope(child: AllPetsJournalApp(initialLocation: initialLocation)),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('App 可以正常启动', (tester) async {
+    await _pumpApp(tester, initialLocation: '/splash');
+
+    expect(find.byKey(const Key('splash-page')), findsOneWidget);
+    expect(find.text('万宠日记'), findsOneWidget);
+    expect(find.text('进入万宠日记'), findsOneWidget);
+  });
+
+  testWidgets('底部导航可以切换并保留四个入口', (tester) async {
+    await _pumpApp(tester);
+
+    expect(find.byKey(const Key('home-page')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('nav-calendar')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('calendar-page')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-guides')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('guides-page')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-page')), findsOneWidget);
+  });
+
+  testWidgets('当前宠物切换后首页内容同步变化', (tester) async {
+    await _pumpApp(tester);
+
+    expect(find.text('糯米'), findsWidgets);
+    expect(find.text('驱虫'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('pet-switch-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pet-option-pet-dog')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('可乐'), findsWidgets);
+    expect(find.text('散步'), findsOneWidget);
+    expect(find.text('傍晚散步'), findsOneWidget);
+  });
+
+  testWidgets('首页标题区域不再显示添加宠物加号', (tester) async {
+    await _pumpApp(tester);
+
+    expect(find.byKey(const Key('home-add-pet-button')), findsNothing);
+    expect(find.text('今天也好好陪伴'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('切换宠物页面仍可进入添加宠物流程', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('pet-switch-button')));
+    await tester.pumpAndSettle();
+    final addPetEntry = find.byKey(const Key('switcher-add-pet-button'));
+    expect(addPetEntry, findsOneWidget);
+
+    await tester.tap(addPetEntry);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pet-species-page')), findsOneWidget);
+  });
+
+  testWidgets('攻略根据当前宠物物种严格过滤', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('pet-switch-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pet-option-pet-bird')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav-guides')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('鸟类'), findsWidgets);
+    expect(find.text('鸟笼清洁的轻量日程'), findsOneWidget);
+    expect(find.text('让猫咪更愿意喝水的环境布置'), findsNothing);
+    expect(find.text('夏季散步的时间与地面检查'), findsNothing);
+  });
+
+  testWidgets('主要页面可以打开并返回', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('open-pet-profile')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pet-profile-page')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open-reminders')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reminders-page')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open-all-pets')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('all-pets-page')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('quick-action-喂食')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('add-record-page')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('帮助与反馈支持校验、模拟提交和取消返回', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+    final helpEntry = find.byKey(const Key('open-help-feedback'));
+    await tester.ensureVisible(helpEntry);
+    await tester.tap(helpEntry);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('help-feedback-page')), findsOneWidget);
+
+    final submitButton = find.byKey(const Key('submit-feedback-button'));
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+    expect(find.text('请填写反馈内容'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('feedback-content-field')),
+      '希望日历可以快速回到今天',
+    );
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pump();
+    expect(find.text('反馈已在本地模拟提交，感谢你的建议'), findsOneWidget);
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-page')), findsOneWidget);
+  });
+
+  testWidgets('320px 窄屏下四个主页面无明显溢出', (tester) async {
+    await _pumpApp(tester, size: const Size(320, 700));
+
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const Key('nav-calendar')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('nav-guides')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

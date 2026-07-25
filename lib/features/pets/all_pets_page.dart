@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_tag.dart';
+import '../../core/widgets/page_header.dart';
+import '../../core/widgets/pet_avatar.dart';
+import '../../core/widgets/responsive_page.dart';
+import '../../data/mock/mock_providers.dart';
+
+class AllPetsPage extends ConsumerWidget {
+  const AllPetsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pets = ref.watch(petsProvider);
+    final currentId = ref.watch(currentPetIdProvider);
+    return Scaffold(
+      key: const Key('all-pets-page'),
+      appBar: AppBar(title: const Text('全部宠物')),
+      body: ResponsivePage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PageHeader(
+              title: '${pets.length} 个陪伴档案',
+              subtitle: '选择任意伙伴作为当前宠物，所有宠物级内容都会同步切换。',
+              trailing: IconButton.filled(
+                tooltip: '添加宠物',
+                onPressed: () => context.push('/pets/select'),
+                icon: const Icon(Icons.add_rounded),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            for (final pet in pets) ...[
+              AppCard(
+                key: Key('manage-pet-${pet.id}'),
+                onTap: () {
+                  ref.read(currentPetIdProvider.notifier).select(pet.id);
+                  context.go('/home');
+                },
+                child: Row(
+                  children: [
+                    PetAvatar(pet: pet, size: 58),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  pet.name,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                              ),
+                              if (pet.id == currentId) ...[
+                                const SizedBox(width: AppSpacing.xs),
+                                const AppTag(
+                                  label: '当前',
+                                  color: AppColors.orangeSoft,
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            '${pet.subtitle} · ${pet.currentMetric}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.inkMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              key: const Key('all-pets-add-button'),
+              label: '添加新宠物',
+              icon: Icons.add_rounded,
+              style: AppButtonStyle.outlined,
+              expand: true,
+              onPressed: () => context.push('/pets/select'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
