@@ -10,7 +10,9 @@ import '../../core/widgets/responsive_page.dart';
 import '../../models/pet.dart';
 
 class PetSpeciesPage extends StatelessWidget {
-  const PetSpeciesPage({super.key});
+  const PetSpeciesPage({this.origin, super.key});
+
+  final String? origin;
 
   static const supportedSpecies = [
     PetSpecies.cat,
@@ -50,8 +52,15 @@ class PetSpeciesPage extends StatelessWidget {
                         width: itemWidth,
                         child: AppCard(
                           key: Key('species-${species.code}'),
-                          onTap: () =>
-                              context.push('/pets/add?species=${species.code}'),
+                          onTap: () async {
+                            final pet = await context.push<Pet>(
+                              '/pets/add?species=${species.code}'
+                              '&origin=${origin ?? 'direct'}',
+                            );
+                            if (pet != null && context.mounted) {
+                              context.pop(pet);
+                            }
+                          },
                           child: Column(
                             children: [
                               CircleAvatar(

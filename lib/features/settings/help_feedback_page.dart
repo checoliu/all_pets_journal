@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/responsive_page.dart';
 
@@ -100,17 +101,30 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DropdownButtonFormField<String>(
-                      initialValue: _feedbackType,
-                      decoration: const InputDecoration(labelText: '反馈类型'),
-                      items: const [
-                        DropdownMenuItem(value: '使用建议', child: Text('使用建议')),
-                        DropdownMenuItem(value: '页面问题', child: Text('页面问题')),
-                        DropdownMenuItem(value: '内容问题', child: Text('内容问题')),
+                    AppSegmentedChoice<String>(
+                      key: const Key('feedback-type-choice'),
+                      keyPrefix: 'feedback-type',
+                      label: '反馈类型',
+                      value: _feedbackType,
+                      options: const [
+                        AppChoiceOption(
+                          id: 'suggestion',
+                          value: '使用建议',
+                          label: '使用建议',
+                        ),
+                        AppChoiceOption(
+                          id: 'page',
+                          value: '页面问题',
+                          label: '页面问题',
+                        ),
+                        AppChoiceOption(
+                          id: 'content',
+                          value: '内容问题',
+                          label: '内容问题',
+                        ),
                       ],
-                      onChanged: (value) => setState(
-                        () => _feedbackType = value ?? _feedbackType,
-                      ),
+                      onChanged: (value) =>
+                          setState(() => _feedbackType = value),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextFormField(

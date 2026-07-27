@@ -29,7 +29,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = DateTime.now().toLocal();
     _visibleMonth = DateTime(now.year, now.month);
     _selectedDate = DateTime(now.year, now.month, now.day);
   }
@@ -64,6 +64,36 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               title: '日历',
               subtitle: '${pet.name}的记录与提醒',
               trailing: PetAvatar(pet: pet, size: 44),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: AppColors.greenSoft,
+                    child: Icon(Icons.history_rounded, color: AppColors.green),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('照护历史'),
+                        Text(
+                          '查看完成、跳过与逾期',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    key: const Key('open-care-history'),
+                    onPressed: () => context.push('/care/history'),
+                    child: const Text('查看'),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             AppCard(
@@ -177,7 +207,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   const SizedBox(height: AppSpacing.xs),
                   TextButton.icon(
                     onPressed: () {
-                      final now = DateTime.now();
+                      final now = DateTime.now().toLocal();
                       setState(() {
                         _visibleMonth = DateTime(now.year, now.month);
                         _selectedDate = DateTime(now.year, now.month, now.day);
@@ -276,7 +306,7 @@ class _CalendarReminderTile extends StatelessWidget {
           children: [
             const CircleAvatar(
               backgroundColor: AppColors.greenSoft,
-              child: Icon(Icons.notifications_none, color: AppColors.green),
+              child: Icon(Icons.event_note_outlined, color: AppColors.green),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(reminder.title)),
@@ -311,7 +341,7 @@ class _CalendarRecordTile extends StatelessWidget {
                 children: [
                   Text(record.title),
                   Text(
-                    record.type.label,
+                    record.displayTypeLabel,
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
                 ],

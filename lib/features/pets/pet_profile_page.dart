@@ -11,7 +11,6 @@ import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
-import '../../models/pet_record.dart';
 
 class PetProfilePage extends ConsumerWidget {
   const PetProfilePage({super.key});
@@ -26,9 +25,9 @@ class PetProfilePage extends ConsumerWidget {
         title: const Text('宠物档案'),
         actions: [
           IconButton(
-            tooltip: '编辑资料',
-            onPressed: () =>
-                context.push('/pets/add?species=${pet.species.code}'),
+            key: const Key('edit-current-pet-button'),
+            tooltip: '编辑宠物资料',
+            onPressed: () => context.push('/pets/${pet.id}/edit'),
             icon: const Icon(Icons.edit_outlined),
           ),
         ],
@@ -162,7 +161,7 @@ class PetProfilePage extends ConsumerWidget {
                           ],
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            '${record.occurredAt.month}月${record.occurredAt.day}日 · ${record.type.label}',
+                            '${record.occurredAt.month}月${record.occurredAt.day}日 · ${record.displayTypeLabel}',
                             style: Theme.of(context).textTheme.labelMedium,
                           ),
                         ],

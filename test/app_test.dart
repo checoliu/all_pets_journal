@@ -118,7 +118,9 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('quick-action-喂食')));
+    final feedingAction = find.byKey(const Key('quick-action-喂食'));
+    await tester.ensureVisible(feedingAction);
+    await tester.tap(feedingAction);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('add-record-page')), findsOneWidget);
     await tester.pageBack();

@@ -4,13 +4,13 @@ import '../../models/pet_photo.dart';
 import '../../models/pet_record.dart';
 import '../../models/pet_reminder.dart';
 import '../../models/user_profile.dart';
+import '../../models/weight_unit.dart';
 
 final mockUser = UserProfile(
   id: 'user-demo',
   displayName: 'Leon',
   email: 'demo@allpets.local',
-  timezone: 'Asia/Shanghai',
-  weightUnit: '自动',
+  weightUnitPreference: WeightUnitPreference.byPet,
 );
 
 final mockPets = <Pet>[

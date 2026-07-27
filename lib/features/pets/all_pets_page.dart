@@ -11,6 +11,7 @@ import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../data/mock/mock_providers.dart';
+import '../../models/pet.dart';
 
 class AllPetsPage extends ConsumerWidget {
   const AllPetsPage({super.key});
@@ -29,11 +30,6 @@ class AllPetsPage extends ConsumerWidget {
             PageHeader(
               title: '${pets.length} 个陪伴档案',
               subtitle: '选择任意伙伴作为当前宠物，所有宠物级内容都会同步切换。',
-              trailing: IconButton.filled(
-                tooltip: '添加宠物',
-                onPressed: () => context.push('/pets/select'),
-                icon: const Icon(Icons.add_rounded),
-              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             for (final pet in pets) ...[
@@ -87,18 +83,51 @@ class AllPetsPage extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
             ],
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              key: const Key('all-pets-add-button'),
-              label: '添加新宠物',
-              icon: Icons.add_rounded,
-              style: AppButtonStyle.outlined,
-              expand: true,
-              onPressed: () => context.push('/pets/select'),
-            ),
+            const SizedBox(height: AppSpacing.xxl),
           ],
         ),
       ),
+      bottomNavigationBar: SafeArea(
+        key: const Key('all-pets-add-safe-area'),
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Semantics(
+                button: true,
+                label: '添加新宠物',
+                excludeSemantics: true,
+                child: AppButton(
+                  key: const Key('all-pets-add-button'),
+                  label: '添加新宠物',
+                  icon: Icons.add_rounded,
+                  style: AppButtonStyle.outlined,
+                  expand: true,
+                  onPressed: () => _addPet(context),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
+  }
+
+  Future<void> _addPet(BuildContext context) async {
+    final pet = await context.push<Pet>('/pets/select?origin=manage');
+    if (!context.mounted || pet == null) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('已添加${pet.name}')));
   }
 }

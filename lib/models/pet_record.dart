@@ -1,3 +1,5 @@
+import 'weight_unit.dart';
+
 enum PetRecordType {
   dailyNote,
   feeding,
@@ -60,7 +62,10 @@ class PetRecord {
     required this.title,
     required this.occurredAt,
     this.content = '',
+    this.customTypeName,
     this.valueLabel,
+    this.weightValue,
+    this.weightUnit,
     this.photoIds = const [],
   });
 
@@ -69,7 +74,20 @@ class PetRecord {
   final PetRecordType type;
   final String title;
   final String content;
+  final String? customTypeName;
   final String? valueLabel;
+  final double? weightValue;
+  final WeightUnit? weightUnit;
   final DateTime occurredAt;
   final List<String> photoIds;
+
+  String get displayTypeLabel {
+    final customName = customTypeName?.trim();
+    if (type == PetRecordType.custom &&
+        customName != null &&
+        customName.isNotEmpty) {
+      return customName;
+    }
+    return type.label;
+  }
 }

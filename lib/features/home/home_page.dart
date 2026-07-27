@@ -14,7 +14,7 @@ import '../../data/mock/mock_providers.dart';
 import '../../models/guide.dart';
 import '../../models/pet.dart';
 import '../../models/pet_record.dart';
-import '../../models/pet_reminder.dart';
+import '../care/presentation/today_care_section.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -22,7 +22,6 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pet = ref.watch(currentPetProvider);
-    final reminders = ref.watch(currentPetRemindersProvider);
     final quickActions = ref.watch(currentQuickActionsProvider);
     final records = ref.watch(currentPetRecordsProvider);
     final guides = ref.watch(filteredGuidesProvider);
@@ -47,13 +46,7 @@ class HomePage extends ConsumerWidget {
               onPets: () => context.push('/pets/manage'),
             ),
             const SizedBox(height: AppSpacing.xl),
-            _SectionTitle(
-              title: '今日待办',
-              action: '查看全部',
-              onAction: () => context.push('/reminders'),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _ReminderSection(reminders: reminders),
+            const TodayCareSection(),
             const SizedBox(height: AppSpacing.xl),
             const _SectionTitle(title: '快速记录'),
             const SizedBox(height: AppSpacing.sm),
@@ -168,9 +161,20 @@ class HomePage extends ConsumerWidget {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         key: const Key('switcher-add-pet-button'),
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.of(sheetContext).pop();
-                          context.push('/pets/select');
+                          final pet = await context.push<Pet>(
+                            '/pets/select?origin=switcher',
+                          );
+                          if (!context.mounted || pet == null) {
+                            return;
+                          }
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(content: Text('已添加并切换到${pet.name}')),
+                            );
+                          _showPetSwitcher(context, ref);
                         },
                         icon: const Icon(Icons.add_rounded),
                         label: const Text('添加新宠物'),
@@ -372,70 +376,6 @@ class _SectionTitle extends StatelessWidget {
       ],
     );
   }
-}
-
-class _ReminderSection extends StatelessWidget {
-  const _ReminderSection({required this.reminders});
-
-  final List<PetReminder> reminders;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Column(
-        children: [
-          for (var index = 0; index < reminders.length; index++) ...[
-            Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: const BoxDecoration(
-                    color: AppColors.greenSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.checklist_rounded,
-                    color: AppColors.green,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        reminders[index].title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(
-                        '${_timeLabel(reminders[index].dueAt)} · ${reminders[index].scheduleLabel}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded),
-              ],
-            ),
-            if (index != reminders.length - 1)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Divider(),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static String _timeLabel(DateTime value) =>
-      '${value.month}月${value.day}日 '
-      '${value.hour.toString().padLeft(2, '0')}:'
-      '${value.minute.toString().padLeft(2, '0')}';
 }
 
 class _QuickActions extends StatelessWidget {

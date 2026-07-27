@@ -1,33 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../data/mock/mock_data.dart';
+import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
 import '../../models/pet_breed_option.dart';
+import 'pet_detail_choices.dart';
 
-class AddPetPage extends StatefulWidget {
-  const AddPetPage({this.speciesCode, super.key});
+class AddPetPage extends ConsumerStatefulWidget {
+  const AddPetPage({this.speciesCode, this.origin, super.key});
 
   final String? speciesCode;
+  final String? origin;
 
   @override
-  State<AddPetPage> createState() => _AddPetPageState();
+  ConsumerState<AddPetPage> createState() => _AddPetPageState();
 }
 
-class _AddPetPageState extends State<AddPetPage> {
+class _AddPetPageState extends ConsumerState<AddPetPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _breedController = TextEditingController();
+  final _metricController = TextEditingController();
+  final _notesController = TextEditingController();
+  final Map<String, String> _detailValues = {};
   PetGender _gender = PetGender.unknown;
   PetManagementUnit _unit = PetManagementUnit.individual;
   bool _breedIsCustom = false;
+  bool _isSubmitting = false;
+  String? _submitError;
 
   PetSpecies get _species => PetSpecies.values.firstWhere(
     (value) => value.code == widget.speciesCode,
@@ -44,28 +55,87 @@ class _AddPetPageState extends State<AddPetPage> {
         _species == PetSpecies.smallPet) {
       _unit = PetManagementUnit.enclosure;
     }
+    for (final field in _extraFields(_species)) {
+      _detailValues[field] = petDetailChoiceOptions[field]?.first ?? '';
+    }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _breedController.dispose();
+    _metricController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _save() async {
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${_nameController.text.trim()}的资料已模拟保存'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
+    FocusScope.of(context).unfocus();
+    final now = ref.read(petEditClockProvider)();
+    final petId = 'pet-local-${now.microsecondsSinceEpoch}';
+    final pet = Pet(
+      id: petId,
+      userId: mockUser.id,
+      name: _nameController.text.trim(),
+      species: _species,
+      managementUnit: _unit,
+      breed: _breedController.text.trim(),
+      gender: _gender,
+      arrivalDate: now,
+      currentMetric: _metricController.text.trim().isEmpty
+          ? (_species == PetSpecies.aquatic ? '待补充管理信息' : '待记录体重')
+          : _metricController.text.trim(),
+      avatarColorValue: _avatarColorFor(_species),
+      notes: _notesController.text.trim(),
+      speciesDetails: {
+        for (final entry in _detailValues.entries)
+          if (entry.value.trim().isNotEmpty) entry.key: entry.value.trim(),
+      },
     );
+    Pet? created;
+    try {
+      created = ref
+          .read(petsProvider.notifier)
+          .add(
+            operationId: 'add-$petId',
+            pet: pet,
+            setAsCurrent: widget.origin == 'switcher',
+          );
+    } on Exception {
+      created = null;
+    }
+    if (!mounted) {
+      return;
+    }
+    if (created == null) {
+      setState(() {
+        _isSubmitting = false;
+        _submitError = '保存失败，请稍后重试';
+      });
+      return;
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) {
+      return;
+    }
+    if (context.canPop()) {
+      context.pop(created);
+    } else {
+      context.go(widget.origin == 'manage' ? '/pets/manage' : '/home');
+    }
   }
 
   Future<void> _selectBreed() async {
+    if (_isSubmitting) {
+      return;
+    }
     final currentName = _breedController.text.trim();
     final selection = await context.push<PetBreedSelection>(
       '/pets/breeds?species=${_species.code}',
@@ -128,6 +198,8 @@ class _AddPetPageState extends State<AddPetPage> {
                           value == null || value.trim().isEmpty
                           ? '请填写宠物名字'
                           : null,
+                      enabled: !_isSubmitting,
+                      maxLength: 30,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextFormField(
@@ -136,6 +208,7 @@ class _AddPetPageState extends State<AddPetPage> {
                       readOnly: true,
                       showCursor: false,
                       onTap: _selectBreed,
+                      enabled: !_isSubmitting,
                       decoration: InputDecoration(
                         labelText: '${_species.breedFieldLabel} *',
                         hintText: '点击选择，也可以填写自定义内容',
@@ -169,21 +242,27 @@ class _AddPetPageState extends State<AddPetPage> {
                       ),
                     ],
                     const SizedBox(height: AppSpacing.md),
-                    DropdownButtonFormField<PetGender>(
-                      initialValue: _gender,
-                      decoration: const InputDecoration(labelText: '性别'),
-                      items: [
+                    AppSegmentedChoice<PetGender>(
+                      key: const Key('pet-gender-choice'),
+                      keyPrefix: 'pet-gender',
+                      label: '性别',
+                      value: _gender,
+                      enabled: !_isSubmitting,
+                      options: [
                         for (final value in PetGender.values)
-                          DropdownMenuItem(
+                          AppChoiceOption(
+                            id: value.name,
                             value: value,
-                            child: Text(value.label),
+                            label: value.label,
                           ),
                       ],
-                      onChanged: (value) =>
-                          setState(() => _gender = value ?? _gender),
+                      onChanged: (value) => setState(() => _gender = value),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextFormField(
+                      key: const Key('pet-metric-field'),
+                      controller: _metricController,
+                      enabled: !_isSubmitting,
                       decoration: InputDecoration(
                         labelText: _species == PetSpecies.aquatic
                             ? '管理信息'
@@ -207,20 +286,25 @@ class _AddPetPageState extends State<AddPetPage> {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      SegmentedButton<PetManagementUnit>(
-                        segments: const [
-                          ButtonSegment(
+                      AppSegmentedChoice<PetManagementUnit>(
+                        key: const Key('pet-aquatic-unit-choice'),
+                        keyPrefix: 'pet-aquatic-unit',
+                        label: '管理方式',
+                        value: _unit,
+                        enabled: !_isSubmitting,
+                        options: const [
+                          AppChoiceOption(
+                            id: 'individual',
                             value: PetManagementUnit.individual,
-                            label: Text('个体'),
+                            label: '个体',
                           ),
-                          ButtonSegment(
+                          AppChoiceOption(
+                            id: 'aquarium',
                             value: PetManagementUnit.aquarium,
-                            label: Text('鱼缸'),
+                            label: '鱼缸',
                           ),
                         ],
-                        selected: {_unit},
-                        onSelectionChanged: (value) =>
-                            setState(() => _unit = value.first),
+                        onChanged: (value) => setState(() => _unit = value),
                       ),
                     ],
                   ),
@@ -244,14 +328,40 @@ class _AddPetPageState extends State<AddPetPage> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     for (final label in _extraFields(_species)) ...[
-                      TextFormField(
-                        decoration: InputDecoration(labelText: label),
-                      ),
+                      if (petDetailChoiceOptions[label] case final options?)
+                        AppChoiceField<String>(
+                          key: Key('pet-detail-choice-$label'),
+                          label: label,
+                          value: _detailValues[label]!.isEmpty
+                              ? options.first
+                              : _detailValues[label]!,
+                          enabled: !_isSubmitting,
+                          options: [
+                            for (final option in options)
+                              AppChoiceOption(
+                                id: Uri.encodeComponent(option),
+                                value: option,
+                                label: option,
+                              ),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _detailValues[label] = value),
+                        )
+                      else
+                        TextFormField(
+                          key: Key('pet-detail-field-$label'),
+                          enabled: !_isSubmitting,
+                          decoration: InputDecoration(labelText: label),
+                          onChanged: (value) => _detailValues[label] = value,
+                        ),
                       const SizedBox(height: AppSpacing.md),
                     ],
-                    const TextField(
+                    TextField(
+                      key: const Key('pet-notes-field'),
+                      controller: _notesController,
+                      enabled: !_isSubmitting,
                       maxLines: 3,
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         labelText: '备注',
                         hintText: '记录性格、习惯或需要特别关注的事情',
                       ),
@@ -259,13 +369,21 @@ class _AddPetPageState extends State<AddPetPage> {
                   ],
                 ),
               ),
+              if (_submitError != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  _submitError!,
+                  key: const Key('add-pet-submit-error'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               AppButton(
                 key: const Key('save-pet-button'),
-                label: '模拟保存资料',
+                label: _isSubmitting ? '保存中…' : '保存宠物资料',
                 icon: Icons.check_rounded,
                 expand: true,
-                onPressed: _save,
+                onPressed: _isSubmitting ? null : _save,
               ),
             ],
           ),
@@ -282,5 +400,15 @@ class _AddPetPageState extends State<AddPetPage> {
     PetSpecies.reptile => ['饲养箱类型', '目标温度', '目标湿度'],
     PetSpecies.smallPet => ['居住方式', '垫材类型', '饮食类型'],
     PetSpecies.other => ['生活环境'],
+  };
+
+  int _avatarColorFor(PetSpecies species) => switch (species) {
+    PetSpecies.cat => 0xFFF2C98B,
+    PetSpecies.dog => 0xFFE9A66F,
+    PetSpecies.bird => 0xFFF4D98B,
+    PetSpecies.aquatic => 0xFF9CCED8,
+    PetSpecies.reptile => 0xFFB8D5A3,
+    PetSpecies.smallPet => 0xFFDDBA90,
+    PetSpecies.other => 0xFFE6DDD2,
   };
 }

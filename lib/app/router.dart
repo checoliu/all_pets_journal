@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../features/authentication/auth_page.dart';
 import '../features/calendar/calendar_page.dart';
+import '../features/care/presentation/care_history_page.dart';
 import '../features/guides/guide_detail_page.dart';
 import '../features/guides/guides_page.dart';
 import '../features/home/home_page.dart';
 import '../features/onboarding/splash_page.dart';
 import '../features/pets/add_pet_page.dart';
 import '../features/pets/all_pets_page.dart';
+import '../features/pets/edit_pet_page.dart';
 import '../features/pets/pet_breed_selector_page.dart';
 import '../features/pets/pet_profile_page.dart';
 import '../features/pets/pet_species_page.dart';
@@ -31,12 +33,15 @@ final appRouterProvider = Provider.family<GoRouter, String>((
       GoRoute(path: '/auth', builder: (context, state) => const AuthPage()),
       GoRoute(
         path: '/pets/select',
-        builder: (context, state) => const PetSpeciesPage(),
+        builder: (context, state) =>
+            PetSpeciesPage(origin: state.uri.queryParameters['origin']),
       ),
       GoRoute(
         path: '/pets/add',
-        builder: (context, state) =>
-            AddPetPage(speciesCode: state.uri.queryParameters['species']),
+        builder: (context, state) => AddPetPage(
+          speciesCode: state.uri.queryParameters['species'],
+          origin: state.uri.queryParameters['origin'],
+        ),
       ),
       GoRoute(
         path: '/pets/breeds',
@@ -54,6 +59,11 @@ final appRouterProvider = Provider.family<GoRouter, String>((
         builder: (context, state) => const PetProfilePage(),
       ),
       GoRoute(
+        path: '/pets/:petId/edit',
+        builder: (context, state) =>
+            EditPetPage(petId: state.pathParameters['petId']!),
+      ),
+      GoRoute(
         path: '/records/add',
         builder: (context, state) =>
             AddRecordPage(initialType: state.uri.queryParameters['type']),
@@ -65,6 +75,10 @@ final appRouterProvider = Provider.family<GoRouter, String>((
       GoRoute(
         path: '/help-feedback',
         builder: (context, state) => const HelpFeedbackPage(),
+      ),
+      GoRoute(
+        path: '/care/history',
+        builder: (context, state) => const CareHistoryPage(),
       ),
       GoRoute(
         path: '/guides/:guideId',

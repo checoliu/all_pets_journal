@@ -9,6 +9,10 @@ class PetReminder {
     required this.dueAt,
     required this.scheduleLabel,
     this.isEnabled = true,
+    this.isPinned = false,
+    this.isImportant = false,
+    this.isCompleted = false,
+    this.completedAt,
   });
 
   final String id;
@@ -18,6 +22,39 @@ class PetReminder {
   final DateTime dueAt;
   final String scheduleLabel;
   final bool isEnabled;
+  final bool isPinned;
+  final bool isImportant;
+  final bool isCompleted;
+  final DateTime? completedAt;
+
+  PetReminder copyWith({
+    String? id,
+    String? petId,
+    String? type,
+    String? title,
+    DateTime? dueAt,
+    String? scheduleLabel,
+    bool? isEnabled,
+    bool? isPinned,
+    bool? isImportant,
+    bool? isCompleted,
+    DateTime? completedAt,
+    bool clearCompletedAt = false,
+  }) {
+    return PetReminder(
+      id: id ?? this.id,
+      petId: petId ?? this.petId,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      dueAt: dueAt ?? this.dueAt,
+      scheduleLabel: scheduleLabel ?? this.scheduleLabel,
+      isEnabled: isEnabled ?? this.isEnabled,
+      isPinned: isPinned ?? this.isPinned,
+      isImportant: isImportant ?? this.isImportant,
+      isCompleted: isCompleted ?? this.isCompleted,
+      completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
+    );
+  }
 }
 
 class ReminderOccurrence {

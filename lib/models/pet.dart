@@ -70,11 +70,44 @@ class Pet {
   final String notes;
   final Map<String, String> speciesDetails;
 
+  Pet copyWith({
+    String? id,
+    String? userId,
+    String? name,
+    PetSpecies? species,
+    PetManagementUnit? managementUnit,
+    String? breed,
+    PetGender? gender,
+    DateTime? birthDate,
+    bool clearBirthDate = false,
+    DateTime? arrivalDate,
+    String? currentMetric,
+    int? avatarColorValue,
+    String? notes,
+    Map<String, String>? speciesDetails,
+  }) {
+    return Pet(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      species: species ?? this.species,
+      managementUnit: managementUnit ?? this.managementUnit,
+      breed: breed ?? this.breed,
+      gender: gender ?? this.gender,
+      birthDate: clearBirthDate ? null : birthDate ?? this.birthDate,
+      arrivalDate: arrivalDate ?? this.arrivalDate,
+      currentMetric: currentMetric ?? this.currentMetric,
+      avatarColorValue: avatarColorValue ?? this.avatarColorValue,
+      notes: notes ?? this.notes,
+      speciesDetails: speciesDetails ?? this.speciesDetails,
+    );
+  }
+
   String ageLabel([DateTime? reference]) {
     if (birthDate == null) {
       return managementUnit == PetManagementUnit.aquarium ? '建缸档案' : '年龄未知';
     }
-    final now = reference ?? DateTime.now();
+    final now = reference ?? DateTime.now().toLocal();
     var years = now.year - birthDate!.year;
     var months = now.month - birthDate!.month;
     if (now.day < birthDate!.day) {
