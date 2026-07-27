@@ -60,6 +60,9 @@ temp/
 /build/
 coverage/
 
+# Local Flutter DevTools settings
+/devtools_options.yaml
+
 # Platform-generated and machine-local files
 android/.gradle/
 android/local.properties
