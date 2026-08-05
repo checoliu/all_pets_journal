@@ -10,6 +10,7 @@ import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/mock/mock_providers.dart';
 import '../settings/settings_section.dart';
@@ -20,7 +21,15 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pet = ref.watch(currentPetProvider);
-    final pets = ref.watch(petsProvider);
+    final petsAsync = ref.watch(petsProvider);
+    final pets = petsAsync.value ?? const [];
+    if (petsAsync.isLoading || pet == null) {
+      return const ColoredBox(
+        key: Key('profile-page'),
+        color: AppColors.warmWhite,
+        child: AppLoadingView(label: '正在读取本地偏好…'),
+      );
+    }
     return ColoredBox(
       key: const Key('profile-page'),
       color: AppColors.warmWhite,

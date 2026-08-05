@@ -9,6 +9,7 @@ import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/guide.dart';
 import '../../models/pet.dart';
@@ -28,6 +29,17 @@ class _GuidesPageState extends ConsumerState<GuidesPage> {
     final pet = ref.watch(currentPetProvider);
     final guides = ref.watch(filteredGuidesProvider);
     final categories = ref.watch(filteredGuideCategoriesProvider);
+    if (pet == null) {
+      return const ColoredBox(
+        key: Key('guides-page'),
+        color: AppColors.warmWhite,
+        child: AppEmptyState(
+          title: '先添加宠物',
+          message: '攻略会根据当前宠物的大类严格筛选。',
+          icon: Icons.menu_book_outlined,
+        ),
+      );
+    }
     final effectiveCategory =
         categories.any((category) => category.id == _selectedCategory)
         ? _selectedCategory

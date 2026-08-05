@@ -9,6 +9,7 @@ import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet_reminder.dart';
 import 'providers/reminder_providers.dart';
@@ -29,6 +30,16 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     final pet = ref.watch(currentPetProvider);
     final reminders = ref.watch(currentPetRemindersProvider);
     final completedCount = reminders.where((item) => item.isCompleted).length;
+    if (pet == null) {
+      return const Scaffold(
+        key: Key('reminders-page'),
+        body: AppEmptyState(
+          title: '还没有提醒对象',
+          message: '请先添加宠物档案。',
+          icon: Icons.pets_outlined,
+        ),
+      );
+    }
     return Scaffold(
       key: const Key('reminders-page'),
       appBar: AppBar(title: const Text('提醒事项')),
@@ -213,6 +224,11 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     }
     _isNewReminderOpen = true;
     final petId = ref.read(currentPetIdProvider);
+    if (petId == null) {
+      _isNewReminderOpen = false;
+      _showError('请先添加宠物档案');
+      return;
+    }
     bool? created;
     try {
       created = await showDialog<bool>(

@@ -1,11 +1,17 @@
 import '../../../models/pet.dart';
 
 abstract interface class PetRepository {
-  List<Pet> getAll();
+  Stream<List<Pet>> watchAllPets();
 
-  Pet? getById(String id);
+  Future<List<Pet>> getAllPets();
 
-  Pet? add({required String operationId, required Pet pet});
+  Future<Pet?> getPetById(String id);
 
-  bool update({required String operationId, required Pet pet});
+  Future<Pet> createPet({required String operationId, required Pet pet});
+
+  Future<Pet> updatePet({required String operationId, required Pet pet});
+
+  Future<void> deletePet({required String operationId, required String id});
+
+  Future<int> countPets();
 }

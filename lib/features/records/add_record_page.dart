@@ -10,11 +10,11 @@ import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
 import '../../models/pet_record.dart';
 import '../../models/weight_unit.dart';
-import '../settings/providers/weight_unit_providers.dart';
 import 'providers/record_providers.dart';
 import 'services/weight_unit_resolver.dart';
 
@@ -37,6 +37,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
   late String _selectedType;
   late DateTime _occurredAt;
   WeightUnit? _selectedWeightUnit;
+  bool _weightDefaultInitialized = false;
   bool _showWeightUnitError = false;
   bool _isSubmitting = false;
 
@@ -45,9 +46,6 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
     super.initState();
     _selectedType = widget.initialType ?? '日常';
     _occurredAt = ref.read(recordClockProvider)();
-    if (recordTypeFromLabel(_selectedType) == PetRecordType.weight) {
-      _selectedWeightUnit = _resolveDefaultWeightUnit();
-    }
   }
 
   @override
@@ -78,13 +76,19 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
       return;
     }
     final operationId = now.microsecondsSinceEpoch.toString();
+    final petId = ref.read(currentPetIdProvider);
+    if (petId == null) {
+      setState(() => _isSubmitting = false);
+      _showMessage('请先添加宠物档案');
+      return;
+    }
     PetRecord? record;
     try {
       record = ref
           .read(recordListProvider.notifier)
           .create(
             operationId: operationId,
-            petId: ref.read(currentPetIdProvider),
+            petId: petId,
             type: recordType,
             title: _titleController.text,
             content: _contentController.text,
@@ -185,7 +189,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
       _selectedType = value;
       _showWeightUnitError = false;
       if (recordTypeFromLabel(value) == PetRecordType.weight) {
-        _selectedWeightUnit = _resolveDefaultWeightUnit();
+        _weightDefaultInitialized = false;
       } else {
         _weightValueController.clear();
         _selectedWeightUnit = null;
@@ -200,10 +204,17 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
     }
   }
 
-  WeightUnit? _resolveDefaultWeightUnit() {
+  WeightUnit? _resolveDefaultWeightUnit({
+    Pet? pet,
+    WeightUnitPreference? preference,
+  }) {
+    pet ??= ref.read(currentPetProvider);
+    if (pet == null) {
+      return null;
+    }
     return resolveDefaultWeightUnit(
-      preference: ref.read(weightUnitPreferenceProvider),
-      pet: ref.read(currentPetProvider),
+      preference: preference ?? ref.read(weightUnitPreferenceProvider),
+      pet: pet,
       records: ref.read(currentPetRecordsProvider),
     );
   }
@@ -211,6 +222,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
   @override
   Widget build(BuildContext context) {
     final pet = ref.watch(currentPetProvider);
+    final preferences = ref.watch(userPreferencesProvider).value;
     final quickActions = ref.watch(currentQuickActionsProvider);
     final typeOptions = <String>{
       _selectedType,
@@ -224,6 +236,26 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
       '照片',
       '自定义',
     }.toList();
+    if (recordTypeFromLabel(_selectedType) == PetRecordType.weight &&
+        !_weightDefaultInitialized &&
+        pet != null &&
+        preferences != null) {
+      _selectedWeightUnit = _resolveDefaultWeightUnit(
+        pet: pet,
+        preference: preferences.weightUnitPreference,
+      );
+      _weightDefaultInitialized = true;
+    }
+    if (pet == null) {
+      return const Scaffold(
+        key: Key('add-record-page'),
+        body: AppEmptyState(
+          title: '还没有记录对象',
+          message: '请先添加宠物档案。',
+          icon: Icons.pets_outlined,
+        ),
+      );
+    }
 
     return Scaffold(
       key: const Key('add-record-page'),

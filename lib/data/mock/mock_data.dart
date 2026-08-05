@@ -25,6 +25,8 @@ final mockPets = <Pet>[
     birthDate: DateTime(2022, 3, 12),
     arrivalDate: DateTime(2022, 6, 1),
     currentMetric: '4.8 kg',
+    weightValue: 4.8,
+    weightUnit: WeightUnit.kg,
     avatarColorValue: 0xFFF2C98B,
     notes: '喜欢晒太阳，换季时需要多梳毛。',
     speciesDetails: const {
@@ -45,6 +47,8 @@ final mockPets = <Pet>[
     birthDate: DateTime(2021, 10, 18),
     arrivalDate: DateTime(2022, 1, 8),
     currentMetric: '11.6 kg',
+    weightValue: 11.6,
+    weightUnit: WeightUnit.kg,
     avatarColorValue: 0xFFE9A66F,
     notes: '精力充沛，傍晚散步时间最长。',
     speciesDetails: const {
@@ -65,6 +69,8 @@ final mockPets = <Pet>[
     birthDate: DateTime(2023, 5, 20),
     arrivalDate: DateTime(2023, 8, 16),
     currentMetric: '92 g',
+    weightValue: 92,
+    weightUnit: WeightUnit.g,
     avatarColorValue: 0xFFF4D98B,
     notes: '上午最活跃，喜欢轻柔口哨声。',
     speciesDetails: const {
@@ -104,6 +110,8 @@ final mockPets = <Pet>[
     birthDate: DateTime(2023, 9, 2),
     arrivalDate: DateTime(2023, 12, 10),
     currentMetric: '61 g · 热端 31℃',
+    weightValue: 61,
+    weightUnit: WeightUnit.g,
     avatarColorValue: 0xFFB8D5A3,
     notes: '傍晚活动，近期蜕皮状态稳定。',
     speciesDetails: const {
@@ -124,6 +132,8 @@ final mockPets = <Pet>[
     birthDate: DateTime(2025, 11, 9),
     arrivalDate: DateTime(2026, 1, 2),
     currentMetric: '142 g',
+    weightValue: 142,
+    weightUnit: WeightUnit.g,
     avatarColorValue: 0xFFDDBA90,
     notes: '独居，喜欢纸棉垫材和夜间跑轮。',
     speciesDetails: const {

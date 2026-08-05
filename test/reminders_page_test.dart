@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/test_persistence.dart';
+
 final _fixedNow = DateTime(2026, 7, 26, 10);
 
 Future<void> _pumpReminders(
@@ -22,6 +24,7 @@ Future<void> _pumpReminders(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...seededPersistenceOverrides(),
         reminderRepositoryProvider.overrideWithValue(repository),
         reminderClockProvider.overrideWithValue(() => _fixedNow),
       ],

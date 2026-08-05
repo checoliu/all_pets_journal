@@ -1,3 +1,5 @@
+import 'weight_unit.dart';
+
 enum PetSpecies { cat, dog, bird, aquatic, reptile, smallPet, other }
 
 extension PetSpeciesX on PetSpecies {
@@ -40,35 +42,65 @@ extension PetGenderX on PetGender {
 }
 
 class Pet {
-  const Pet({
+  Pet({
     required this.id,
     required this.userId,
     required this.name,
     required this.species,
     required this.managementUnit,
-    required this.breed,
+    required String breed,
     required this.gender,
     required this.arrivalDate,
     required this.currentMetric,
     required this.avatarColorValue,
+    this.breedId,
+    String? breedDisplayName,
+    this.customBreedName,
     this.birthDate,
+    this.weightValue,
+    this.weightUnit,
     this.notes = '',
     this.speciesDetails = const {},
-  });
+    this.legalStatus,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    this.deletedAt,
+    this.operationId,
+  }) : breedDisplayName = breedDisplayName ?? breed,
+       createdAt = createdAt ?? DateTime.now().toLocal(),
+       updatedAt = updatedAt ?? createdAt ?? DateTime.now().toLocal();
 
   final String id;
   final String userId;
   final String name;
   final PetSpecies species;
   final PetManagementUnit managementUnit;
-  final String breed;
+  final String? breedId;
+  final String? breedDisplayName;
+  final String? customBreedName;
   final PetGender gender;
   final DateTime? birthDate;
   final DateTime arrivalDate;
   final String currentMetric;
+  final double? weightValue;
+  final WeightUnit? weightUnit;
   final int avatarColorValue;
   final String notes;
   final Map<String, String> speciesDetails;
+  final String? legalStatus;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String? operationId;
+
+  String get breed {
+    final custom = customBreedName?.trim();
+    if (custom != null && custom.isNotEmpty) {
+      return custom;
+    }
+    final display = breedDisplayName?.trim();
+    return display == null || display.isEmpty ? '未填写' : display;
+  }
 
   Pet copyWith({
     String? id,
@@ -77,14 +109,27 @@ class Pet {
     PetSpecies? species,
     PetManagementUnit? managementUnit,
     String? breed,
+    String? breedId,
+    String? breedDisplayName,
+    String? customBreedName,
+    bool clearCustomBreedName = false,
     PetGender? gender,
     DateTime? birthDate,
     bool clearBirthDate = false,
     DateTime? arrivalDate,
     String? currentMetric,
+    double? weightValue,
+    WeightUnit? weightUnit,
+    bool clearWeight = false,
     int? avatarColorValue,
     String? notes,
     Map<String, String>? speciesDetails,
+    String? legalStatus,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
+    bool clearDeletedAt = false,
+    String? operationId,
   }) {
     return Pet(
       id: id ?? this.id,
@@ -93,13 +138,26 @@ class Pet {
       species: species ?? this.species,
       managementUnit: managementUnit ?? this.managementUnit,
       breed: breed ?? this.breed,
+      breedId: breedId ?? this.breedId,
+      breedDisplayName:
+          breedDisplayName ?? breed ?? this.breedDisplayName ?? this.breed,
+      customBreedName: clearCustomBreedName
+          ? null
+          : customBreedName ?? this.customBreedName,
       gender: gender ?? this.gender,
       birthDate: clearBirthDate ? null : birthDate ?? this.birthDate,
       arrivalDate: arrivalDate ?? this.arrivalDate,
       currentMetric: currentMetric ?? this.currentMetric,
+      weightValue: clearWeight ? null : weightValue ?? this.weightValue,
+      weightUnit: clearWeight ? null : weightUnit ?? this.weightUnit,
       avatarColorValue: avatarColorValue ?? this.avatarColorValue,
       notes: notes ?? this.notes,
       speciesDetails: speciesDetails ?? this.speciesDetails,
+      legalStatus: legalStatus ?? this.legalStatus,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: clearDeletedAt ? null : deletedAt ?? this.deletedAt,
+      operationId: operationId ?? this.operationId,
     );
   }
 

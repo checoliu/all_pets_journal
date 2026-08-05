@@ -19,7 +19,7 @@ class CareHistoryPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(careHistoryTasksProvider);
-    final pets = ref.watch(petsProvider);
+    final pets = ref.watch(petsProvider).value ?? const <Pet>[];
     return Scaffold(
       key: const Key('care-history-page'),
       appBar: AppBar(title: const Text('照护历史')),

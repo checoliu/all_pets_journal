@@ -18,12 +18,66 @@ class SettingsSection extends ConsumerStatefulWidget {
 }
 
 class _SettingsSectionState extends ConsumerState<SettingsSection> {
-  bool _inAppReminders = true;
-  bool _gentleMotion = true;
+  bool _isClearing = false;
+
+  Future<void> _writePreference(Future<void> Function() operation) async {
+    try {
+      await operation();
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('偏好没有保存成功，请稍后重试。')));
+    }
+  }
+
+  Future<void> _confirmClearLocalData() async {
+    if (_isClearing) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('清除本地数据？'),
+        content: const Text(
+          '将删除本机保存的宠物档案、当前宠物选择和本地偏好。记录、提醒与今日照护在本阶段仍为内存演示数据，不在本次数据库清除范围内。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认清除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    setState(() => _isClearing = true);
+    try {
+      await ref.read(appBootstrapProvider.notifier).clearLocalData();
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _isClearing = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('本地数据没有清除成功，原数据保持不变。')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final weightUnitPreference = ref.watch(weightUnitPreferenceProvider);
+    final inAppReminders = ref.watch(inAppRemindersEnabledProvider);
+    final gentleMotion = ref.watch(gentleMotionEnabledProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -38,10 +92,18 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                   Icons.notifications_none_rounded,
                   key: Key('settings-reminder-icon'),
                 ),
-                onTap: () => setState(() => _inAppReminders = !_inAppReminders),
+                onTap: () => _writePreference(
+                  () => ref
+                      .read(userPreferenceControllerProvider.notifier)
+                      .setInAppReminders(!inAppReminders),
+                ),
                 trailing: Switch(
-                  value: _inAppReminders,
-                  onChanged: (value) => setState(() => _inAppReminders = value),
+                  value: inAppReminders,
+                  onChanged: (value) => _writePreference(
+                    () => ref
+                        .read(userPreferenceControllerProvider.notifier)
+                        .setInAppReminders(value),
+                  ),
                 ),
                 child: const _SettingsTextContent(
                   title: 'App 内提醒',
@@ -55,10 +117,18 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                   Icons.animation_rounded,
                   key: Key('settings-motion-icon'),
                 ),
-                onTap: () => setState(() => _gentleMotion = !_gentleMotion),
+                onTap: () => _writePreference(
+                  () => ref
+                      .read(userPreferenceControllerProvider.notifier)
+                      .setGentleMotion(!gentleMotion),
+                ),
                 trailing: Switch(
-                  value: _gentleMotion,
-                  onChanged: (value) => setState(() => _gentleMotion = value),
+                  value: gentleMotion,
+                  onChanged: (value) => _writePreference(
+                    () => ref
+                        .read(userPreferenceControllerProvider.notifier)
+                        .setGentleMotion(value),
+                  ),
                 ),
                 child: const _SettingsTextContent(
                   title: '轻柔动效',
@@ -100,9 +170,11 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                   helperTextKey: const Key('settings-weight-unit-helper'),
                   splitFirstOptionBelowWidth: 230,
                   narrowFirstOptionLabel: '按宠物自动（推荐）',
-                  onChanged: ref
-                      .read(weightUnitPreferenceProvider.notifier)
-                      .select,
+                  onChanged: (value) => _writePreference(
+                    () => ref
+                        .read(userPreferenceControllerProvider.notifier)
+                        .selectWeightUnit(value),
+                  ),
                 ),
               ),
             ],
@@ -144,6 +216,21 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                 ),
                 title: Text('内容免责声明'),
                 subtitle: Text('饲养攻略不替代专业诊疗'),
+              ),
+              const Divider(),
+              ListTile(
+                key: const Key('clear-local-data-button'),
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.danger,
+                ),
+                title: const Text(
+                  '清除本地数据',
+                  style: TextStyle(color: AppColors.danger),
+                ),
+                subtitle: const Text('删除宠物档案、当前选择和本地偏好'),
+                enabled: !_isClearing,
+                onTap: _isClearing ? null : _confirmClearLocalData,
               ),
             ],
           ),

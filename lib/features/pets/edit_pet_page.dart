@@ -8,22 +8,54 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../data/mock/pet_breed_options.dart';
 import '../../models/pet.dart';
 import '../../models/pet_breed_option.dart';
 import 'pet_detail_choices.dart';
+import 'services/pet_weight_parser.dart';
 
-class EditPetPage extends ConsumerStatefulWidget {
+class EditPetPage extends ConsumerWidget {
   const EditPetPage({required this.petId, super.key});
 
   final String petId;
 
   @override
-  ConsumerState<EditPetPage> createState() => _EditPetPageState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pet = ref.watch(petByIdProvider(petId));
+    return pet.when(
+      loading: () => const Scaffold(
+        key: Key('edit-pet-page'),
+        body: AppLoadingView(label: '正在读取宠物档案…'),
+      ),
+      error: (_, _) => Scaffold(
+        key: const Key('edit-pet-page'),
+        body: AppErrorState(
+          message: '宠物档案没有加载成功，请返回后重试。',
+          onRetry: () => ref.invalidate(petByIdProvider(petId)),
+        ),
+      ),
+      data: (value) => value == null
+          ? const Scaffold(
+              key: Key('edit-pet-page'),
+              body: AppEmptyState(title: '未找到宠物档案', message: '该档案可能已经被删除。'),
+            )
+          : _EditPetForm(originalPet: value),
+    );
+  }
 }
 
-class _EditPetPageState extends ConsumerState<EditPetPage> {
+class _EditPetForm extends ConsumerStatefulWidget {
+  const _EditPetForm({required this.originalPet});
+
+  final Pet originalPet;
+
+  @override
+  ConsumerState<_EditPetForm> createState() => _EditPetFormState();
+}
+
+class _EditPetFormState extends ConsumerState<_EditPetForm> {
   final _formKey = GlobalKey<FormState>();
   late final Pet _originalPet;
   late final TextEditingController _nameController;
@@ -42,12 +74,12 @@ class _EditPetPageState extends ConsumerState<EditPetPage> {
   @override
   void initState() {
     super.initState();
-    _originalPet = ref
-        .read(petsProvider)
-        .firstWhere((pet) => pet.id == widget.petId);
+    _originalPet = widget.originalPet;
     _nameController = TextEditingController(text: _originalPet.name);
     _breedController = TextEditingController(text: _originalPet.breed);
-    _metricController = TextEditingController(text: _originalPet.currentMetric);
+    _metricController = TextEditingController(
+      text: editablePetMetric(_originalPet),
+    );
     _notesController = TextEditingController(text: _originalPet.notes);
     _speciesDetailControllers = {
       for (final entry in _originalPet.speciesDetails.entries)
@@ -134,6 +166,8 @@ class _EditPetPageState extends ConsumerState<EditPetPage> {
     });
     FocusScope.of(context).unfocus();
     final now = ref.read(petEditClockProvider)();
+    final metric = _metricController.text.trim();
+    final weight = parsePetWeightMetric(metric, _originalPet.species);
     final updatedPet = _originalPet.copyWith(
       name: _nameController.text.trim(),
       breed: _breedController.text.trim(),
@@ -141,7 +175,10 @@ class _EditPetPageState extends ConsumerState<EditPetPage> {
       birthDate: _birthDate,
       clearBirthDate: _birthDate == null,
       arrivalDate: _arrivalDate,
-      currentMetric: _metricController.text.trim(),
+      currentMetric: metric,
+      weightValue: weight?.$1,
+      weightUnit: weight?.$2,
+      clearWeight: metric.isEmpty,
       managementUnit: _managementUnit,
       notes: _notesController.text.trim(),
       speciesDetails: {
@@ -149,16 +186,16 @@ class _EditPetPageState extends ConsumerState<EditPetPage> {
           entry.key: entry.value.text.trim(),
       },
     );
-    bool saved;
+    Pet? saved;
     try {
-      saved = ref
-          .read(petsProvider.notifier)
-          .update(
+      saved = await ref
+          .read(petMutationProvider.notifier)
+          .updatePet(
             operationId:
-                'pet-edit-${widget.petId}-${now.microsecondsSinceEpoch}',
-            pet: updatedPet,
+                'pet-edit-${_originalPet.id}-${now.microsecondsSinceEpoch}',
+            pet: updatedPet.copyWith(updatedAt: now),
           );
-    } on Exception {
+    } on Object {
       if (!mounted) {
         return;
       }
@@ -171,17 +208,6 @@ class _EditPetPageState extends ConsumerState<EditPetPage> {
     if (!mounted) {
       return;
     }
-    if (!saved) {
-      setState(() {
-        _isSubmitting = false;
-        _submitError = '保存失败，请稍后重试';
-      });
-      return;
-    }
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) {
-      return;
-    }
     final messenger = ScaffoldMessenger.of(context);
     messenger
       ..hideCurrentSnackBar()
@@ -191,7 +217,59 @@ class _EditPetPageState extends ConsumerState<EditPetPage> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-    context.pop(updatedPet);
+    context.pop(saved);
+  }
+
+  Future<void> _deletePet() async {
+    if (_isSubmitting) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除宠物档案？'),
+        content: Text(
+          '将从本机删除“${_originalPet.name}”的宠物档案。此操作不会伪装成清除了尚未持久化的演示记录。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+    });
+    try {
+      await ref
+          .read(petMutationProvider.notifier)
+          .deletePet(
+            id: _originalPet.id,
+            operationId: ref.read(idGeneratorProvider).next('pet-delete'),
+          );
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmitting = false;
+        _submitError = '删除失败，原档案没有改变，请稍后重试。';
+      });
+      return;
+    }
+    if (mounted && context.canPop()) {
+      context.pop();
+    }
   }
 
   @override
@@ -387,6 +465,19 @@ class _EditPetPageState extends ConsumerState<EditPetPage> {
                 icon: Icons.check_rounded,
                 expand: true,
                 onPressed: _isSubmitting ? null : _save,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('delete-pet-button'),
+                  onPressed: _isSubmitting ? null : _deletePet,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('删除宠物档案'),
+                ),
               ),
             ],
           ),

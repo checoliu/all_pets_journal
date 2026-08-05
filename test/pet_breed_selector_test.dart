@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/test_persistence.dart';
+
 Future<void> _pumpAddPet(
   WidgetTester tester, {
   String speciesCode = 'cat',
@@ -17,6 +19,7 @@ Future<void> _pumpAddPet(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: seededPersistenceOverrides(),
       child: AllPetsJournalApp(
         initialLocation: '/pets/add?species=$speciesCode',
       ),

@@ -10,6 +10,7 @@ import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/guide.dart';
 import '../../models/pet.dart';
@@ -25,6 +26,17 @@ class HomePage extends ConsumerWidget {
     final quickActions = ref.watch(currentQuickActionsProvider);
     final records = ref.watch(currentPetRecordsProvider);
     final guides = ref.watch(filteredGuidesProvider);
+    if (pet == null) {
+      return const ColoredBox(
+        key: Key('home-page'),
+        color: AppColors.warmWhite,
+        child: AppEmptyState(
+          title: '还没有宠物档案',
+          message: '先添加一只宠物，再开始今天的照护。',
+          icon: Icons.pets_outlined,
+        ),
+      );
+    }
 
     return ColoredBox(
       key: const Key('home-page'),
@@ -81,7 +93,7 @@ class HomePage extends ConsumerWidget {
   }
 
   void _showPetSwitcher(BuildContext context, WidgetRef ref) {
-    final pets = ref.read(petsProvider);
+    final pets = ref.read(petsProvider).value ?? const <Pet>[];
     final currentId = ref.read(currentPetIdProvider);
     showModalBottomSheet<void>(
       context: context,
@@ -146,10 +158,13 @@ class HomePage extends ConsumerWidget {
                                     color: AppColors.orange,
                                   )
                                 : const Icon(Icons.chevron_right_rounded),
-                            onTap: () {
-                              ref
-                                  .read(currentPetIdProvider.notifier)
-                                  .select(pet.id);
+                            onTap: () async {
+                              await ref
+                                  .read(petMutationProvider.notifier)
+                                  .selectPet(pet.id);
+                              if (!sheetContext.mounted) {
+                                return;
+                              }
                               Navigator.of(sheetContext).pop();
                             },
                           );

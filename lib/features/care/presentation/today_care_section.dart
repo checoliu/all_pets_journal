@@ -19,11 +19,14 @@ class TodayCareSection extends ConsumerWidget {
     final currentPet = ref.watch(currentPetProvider);
     final tasks = ref.watch(todayCareTasksProvider);
     final scope = ref.watch(careTaskScopeProvider);
-    final pets = ref.watch(petsProvider);
+    final pets = ref.watch(petsProvider).value ?? const <Pet>[];
     final processingTaskIds = ref.watch(
       careLoopProvider.select((state) => state.processingTaskIds),
     );
 
+    if (currentPet == null) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -81,6 +84,7 @@ class TodayCareSection extends ConsumerWidget {
   ) async {
     final pet = ref
         .read(petsProvider)
+        .value!
         .firstWhere((candidate) => candidate.id == task.petId);
     final result = await showDialog<CareActionResult>(
       context: context,

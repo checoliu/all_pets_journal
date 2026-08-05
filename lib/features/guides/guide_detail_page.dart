@@ -22,7 +22,7 @@ class GuideDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final guide = ref.watch(guideByIdProvider(guideId));
     final pet = ref.watch(currentPetProvider);
-    final isAllowed = guide != null && guide.species == pet.species;
+    final isAllowed = guide != null && guide.species == pet?.species;
 
     return Scaffold(
       key: const Key('guide-detail-page'),

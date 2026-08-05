@@ -12,6 +12,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/test_persistence.dart';
+
 final _fixedNow = DateTime(2026, 7, 26, 10);
 
 CareTask _task({
@@ -49,6 +51,7 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
+      ...seededPersistenceOverrides(),
       careClockProvider.overrideWithValue(() => _fixedNow),
       careTaskRepositoryProvider.overrideWithValue(
         InMemoryCareTaskRepository(tasks),
@@ -74,7 +77,10 @@ Future<void> _pumpApp(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [careClockProvider.overrideWithValue(() => _fixedNow)],
+      overrides: [
+        ...seededPersistenceOverrides(),
+        careClockProvider.overrideWithValue(() => _fixedNow),
+      ],
       child: AllPetsJournalApp(initialLocation: initialLocation),
     ),
   );
@@ -82,11 +88,12 @@ Future<void> _pumpApp(
 }
 
 void main() {
-  test('当前宠物模式只显示当前宠物任务', () {
-    final container = ProviderContainer(
+  test('当前宠物模式只显示当前宠物任务', () async {
+    final container = createSeededPersistenceContainer(
       overrides: [careClockProvider.overrideWithValue(() => _fixedNow)],
     );
     addTearDown(container.dispose);
+    await waitForSeededPersistence(container);
 
     final tasks = container.read(todayCareTasksProvider);
 
@@ -94,11 +101,12 @@ void main() {
     expect(tasks.every((task) => task.petId == 'pet-cat'), isTrue);
   });
 
-  test('全部宠物模式显示多宠物任务', () {
-    final container = ProviderContainer(
+  test('全部宠物模式显示多宠物任务', () async {
+    final container = createSeededPersistenceContainer(
       overrides: [careClockProvider.overrideWithValue(() => _fixedNow)],
     );
     addTearDown(container.dispose);
+    await waitForSeededPersistence(container);
 
     container.read(careTaskScopeProvider.notifier).showAllPets();
     final petIds = container
@@ -309,7 +317,7 @@ void main() {
   });
 
   test('六类演示宠物的任务规则不跨物种套用', () {
-    final container = ProviderContainer(
+    final container = createSeededPersistenceContainer(
       overrides: [careClockProvider.overrideWithValue(() => _fixedNow)],
     );
     addTearDown(container.dispose);

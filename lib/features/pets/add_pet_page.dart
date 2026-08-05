@@ -16,6 +16,7 @@ import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
 import '../../models/pet_breed_option.dart';
 import 'pet_detail_choices.dart';
+import 'services/pet_weight_parser.dart';
 
 class AddPetPage extends ConsumerStatefulWidget {
   const AddPetPage({this.speciesCode, this.origin, super.key});
@@ -79,7 +80,9 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
     });
     FocusScope.of(context).unfocus();
     final now = ref.read(petEditClockProvider)();
-    final petId = 'pet-local-${now.microsecondsSinceEpoch}';
+    final petId = ref.read(idGeneratorProvider).next('pet');
+    final metric = _metricController.text.trim();
+    final weight = parsePetWeightMetric(metric, _species);
     final pet = Pet(
       id: petId,
       userId: mockUser.id,
@@ -87,11 +90,15 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
       species: _species,
       managementUnit: _unit,
       breed: _breedController.text.trim(),
+      breedDisplayName: _breedIsCustom ? null : _breedController.text.trim(),
+      customBreedName: _breedIsCustom ? _breedController.text.trim() : null,
       gender: _gender,
       arrivalDate: now,
-      currentMetric: _metricController.text.trim().isEmpty
+      currentMetric: metric.isEmpty
           ? (_species == PetSpecies.aquatic ? '待补充管理信息' : '待记录体重')
-          : _metricController.text.trim(),
+          : metric,
+      weightValue: weight?.$1,
+      weightUnit: weight?.$2,
       avatarColorValue: _avatarColorFor(_species),
       notes: _notesController.text.trim(),
       speciesDetails: {
@@ -99,16 +106,18 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
           if (entry.value.trim().isNotEmpty) entry.key: entry.value.trim(),
       },
     );
+    final operationId = ref.read(idGeneratorProvider).next('pet-create');
     Pet? created;
     try {
-      created = ref
-          .read(petsProvider.notifier)
-          .add(
-            operationId: 'add-$petId',
+      created = await ref
+          .read(petMutationProvider.notifier)
+          .createPet(
+            operationId: operationId,
             pet: pet,
-            setAsCurrent: widget.origin == 'switcher',
+            setAsCurrent:
+                widget.origin == 'switcher' || widget.origin == 'first-launch',
           );
-    } on Exception {
+    } on Object {
       created = null;
     }
     if (!mounted) {
@@ -119,10 +128,6 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
         _isSubmitting = false;
         _submitError = '保存失败，请稍后重试';
       });
-      return;
-    }
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) {
       return;
     }
     if (context.canPop()) {

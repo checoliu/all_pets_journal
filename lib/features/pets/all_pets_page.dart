@@ -10,6 +10,7 @@ import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
 
@@ -18,75 +19,88 @@ class AllPetsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pets = ref.watch(petsProvider);
+    final petsAsync = ref.watch(petsProvider);
+    final pets = petsAsync.value ?? const <Pet>[];
     final currentId = ref.watch(currentPetIdProvider);
     return Scaffold(
       key: const Key('all-pets-page'),
       appBar: AppBar(title: const Text('全部宠物')),
-      body: ResponsivePage(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            PageHeader(
-              title: '${pets.length} 个陪伴档案',
-              subtitle: '选择任意伙伴作为当前宠物，所有宠物级内容都会同步切换。',
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            for (final pet in pets) ...[
-              AppCard(
-                key: Key('manage-pet-${pet.id}'),
-                onTap: () {
-                  ref.read(currentPetIdProvider.notifier).select(pet.id);
-                  context.go('/home');
-                },
-                child: Row(
-                  children: [
-                    PetAvatar(pet: pet, size: 58),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+      body: petsAsync.isLoading
+          ? const AppLoadingView(label: '正在读取宠物档案…')
+          : petsAsync.hasError
+          ? AppErrorState(
+              message: '宠物档案没有加载成功，请稍后重试。',
+              onRetry: () => ref.invalidate(petsProvider),
+            )
+          : ResponsivePage(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PageHeader(
+                    title: '${pets.length} 个陪伴档案',
+                    subtitle: '选择任意伙伴作为当前宠物，所有宠物级内容都会同步切换。',
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  for (final pet in pets) ...[
+                    AppCard(
+                      key: Key('manage-pet-${pet.id}'),
+                      onTap: () async {
+                        await ref
+                            .read(petMutationProvider.notifier)
+                            .selectPet(pet.id);
+                        if (!context.mounted) {
+                          return;
+                        }
+                        context.go('/home');
+                      },
+                      child: Row(
                         children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  pet.name,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
+                          PetAvatar(pet: pet, size: 58),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        pet.name,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.titleMedium,
+                                      ),
+                                    ),
+                                    if (pet.id == currentId) ...[
+                                      const SizedBox(width: AppSpacing.xs),
+                                      const AppTag(
+                                        label: '当前',
+                                        color: AppColors.orangeSoft,
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                              ),
-                              if (pet.id == currentId) ...[
-                                const SizedBox(width: AppSpacing.xs),
-                                const AppTag(
-                                  label: '当前',
-                                  color: AppColors.orangeSoft,
+                                const SizedBox(height: AppSpacing.xxs),
+                                Text(
+                                  '${pet.subtitle} · ${pet.currentMetric}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(color: AppColors.inkMuted),
                                 ),
                               ],
-                            ],
+                            ),
                           ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            '${pet.subtitle} · ${pet.currentMetric}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: AppColors.inkMuted),
-                          ),
+                          const Icon(Icons.chevron_right_rounded),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    const SizedBox(height: AppSpacing.sm),
                   ],
-                ),
+                  const SizedBox(height: AppSpacing.xxl),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            const SizedBox(height: AppSpacing.xxl),
-          ],
-        ),
-      ),
+            ),
       bottomNavigationBar: SafeArea(
         key: const Key('all-pets-add-safe-area'),
         top: false,

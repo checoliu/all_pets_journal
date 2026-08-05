@@ -3,6 +3,7 @@ import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/care/providers/care_providers.dart';
 import 'package:all_pets_journal/features/pets/data/pet_repository.dart';
+import 'package:all_pets_journal/features/pets/data/in_memory_pet_repository.dart';
 import 'package:all_pets_journal/features/records/add_record_page.dart';
 import 'package:all_pets_journal/features/records/providers/record_providers.dart';
 import 'package:all_pets_journal/features/reminders/data/in_memory_reminder_repository.dart';
@@ -14,6 +15,8 @@ import 'package:all_pets_journal/models/pet_reminder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/test_persistence.dart';
 
 final _fixedNow = DateTime(2026, 7, 27, 10);
 
@@ -51,41 +54,15 @@ class _MutableReminderRepository implements ReminderRepository {
   }
 }
 
-class _CountingPetRepository implements PetRepository {
-  _CountingPetRepository(Iterable<Pet> seed)
-    : _items = {for (final pet in seed) pet.id: pet};
+class _CountingPetRepository extends InMemoryPetRepository {
+  _CountingPetRepository(super.seed);
 
-  final Map<String, Pet> _items;
-  final Set<String> _operations = {};
   int addCalls = 0;
 
   @override
-  Pet? add({required String operationId, required Pet pet}) {
+  Future<Pet> createPet({required String operationId, required Pet pet}) {
     addCalls += 1;
-    if (_operations.contains(operationId)) {
-      return _items[pet.id];
-    }
-    if (_items.containsKey(pet.id)) {
-      return _items[pet.id];
-    }
-    _items[pet.id] = pet;
-    _operations.add(operationId);
-    return pet;
-  }
-
-  @override
-  Pet? getById(String id) => _items[id];
-
-  @override
-  List<Pet> getAll() => List.unmodifiable(_items.values);
-
-  @override
-  bool update({required String operationId, required Pet pet}) {
-    if (!_items.containsKey(pet.id)) {
-      return false;
-    }
-    _items[pet.id] = pet;
-    return true;
+    return super.createPet(operationId: operationId, pet: pet);
   }
 }
 
@@ -95,14 +72,13 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
+      ...seededPersistenceOverrides(petRepository: petRepository),
       careClockProvider.overrideWithValue(() => _fixedNow),
       recordClockProvider.overrideWithValue(() => _fixedNow),
       reminderClockProvider.overrideWithValue(() => _fixedNow),
       petEditClockProvider.overrideWithValue(() => _fixedNow),
       if (reminderRepository != null)
         reminderRepositoryProvider.overrideWithValue(reminderRepository),
-      if (petRepository != null)
-        petRepositoryProvider.overrideWithValue(petRepository),
     ],
   );
 }
@@ -351,10 +327,11 @@ void main() {
     expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
   });
 
-  test('置顶提醒排序到重要和普通提醒之前', () {
+  test('置顶提醒排序到重要和普通提醒之前', () async {
     final repository = InMemoryReminderRepository(mockReminders);
     final container = _container(reminderRepository: repository);
     addTearDown(container.dispose);
+    await waitForSeededPersistence(container);
 
     container
         .read(reminderListProvider.notifier)
@@ -447,7 +424,7 @@ void main() {
   testWidgets('从全部宠物添加后返回列表且数量增加', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/pets/manage');
-    final before = container.read(petsProvider).length;
+    final before = container.read(petsProvider).value!.length;
     await tester.tap(find.byKey(const Key('all-pets-add-button')));
     await tester.pumpAndSettle();
     await _prepareCatPetForm(tester, name: '新伙伴');
@@ -456,7 +433,7 @@ void main() {
 
     expect(find.byKey(const Key('all-pets-page')), findsOneWidget);
     expect(find.text('新伙伴'), findsOneWidget);
-    expect(container.read(petsProvider), hasLength(before + 1));
+    expect(container.read(petsProvider).value, hasLength(before + 1));
     expect(container.read(currentPetIdProvider), 'pet-cat');
   });
 
@@ -473,7 +450,7 @@ void main() {
 
     await _savePet(tester);
 
-    expect(container.read(currentPetProvider).name, '当前新宠');
+    expect(container.read(currentPetProvider)?.name, '当前新宠');
     expect(find.text('切换当前宠物'), findsOneWidget);
     expect(find.text('当前新宠'), findsWidgets);
   });
@@ -482,21 +459,21 @@ void main() {
     final repository = _CountingPetRepository(mockPets);
     final container = _container(petRepository: repository);
     await _pump(tester, container, initialLocation: '/pets/manage');
-    final before = container.read(petsProvider).length;
+    final before = container.read(petsProvider).value!.length;
     await tester.tap(find.byKey(const Key('all-pets-add-button')));
     await tester.pumpAndSettle();
     await _prepareCatPetForm(tester, name: '只加一次');
 
     await _savePet(tester, tapTwice: true);
 
-    expect(container.read(petsProvider), hasLength(before + 1));
+    expect(container.read(petsProvider).value, hasLength(before + 1));
     expect(repository.addCalls, 1);
   });
 
   testWidgets('取消添加宠物不增加数量', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/pets/manage');
-    final before = container.read(petsProvider).length;
+    final before = container.read(petsProvider).value!.length;
     await tester.tap(find.byKey(const Key('all-pets-add-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('species-cat')));
@@ -506,7 +483,7 @@ void main() {
     await tester.tap(find.text('取消').first);
     await tester.pumpAndSettle();
 
-    expect(container.read(petsProvider), hasLength(before));
+    expect(container.read(petsProvider).value, hasLength(before));
   });
 
   testWidgets('性别使用圆角胶囊多选一组件', (tester) async {

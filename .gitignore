@@ -58,6 +58,7 @@ temp/
 .pub-cache/
 .pub/
 /build/
+/android/build/
 coverage/
 
 # Local Flutter DevTools settings

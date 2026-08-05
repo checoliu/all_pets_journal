@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/test_persistence.dart';
+
 Future<void> _pumpApp(
   WidgetTester tester, {
   String initialLocation = '/home',
@@ -13,7 +15,10 @@ Future<void> _pumpApp(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
-    ProviderScope(child: AllPetsJournalApp(initialLocation: initialLocation)),
+    ProviderScope(
+      overrides: seededPersistenceOverrides(),
+      child: AllPetsJournalApp(initialLocation: initialLocation),
+    ),
   );
   await tester.pumpAndSettle();
 }

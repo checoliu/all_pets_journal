@@ -46,6 +46,17 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final pet = ref.watch(currentPetProvider);
     final records = ref.watch(currentPetRecordsProvider);
     final reminders = ref.watch(currentPetRemindersProvider);
+    if (pet == null) {
+      return const ColoredBox(
+        key: Key('calendar-page'),
+        color: AppColors.warmWhite,
+        child: AppEmptyState(
+          title: '还没有日历内容',
+          message: '添加宠物后，这里会显示对应的记录与提醒。',
+          icon: Icons.calendar_today_outlined,
+        ),
+      );
+    }
     final selectedRecords = records
         .where((record) => _sameDay(record.occurredAt, _selectedDate))
         .toList();

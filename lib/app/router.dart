@@ -9,6 +9,7 @@ import '../features/guides/guide_detail_page.dart';
 import '../features/guides/guides_page.dart';
 import '../features/home/home_page.dart';
 import '../features/onboarding/splash_page.dart';
+import '../features/onboarding/first_launch_page.dart';
 import '../features/pets/add_pet_page.dart';
 import '../features/pets/all_pets_page.dart';
 import '../features/pets/edit_pet_page.dart';
@@ -30,6 +31,10 @@ final appRouterProvider = Provider.family<GoRouter, String>((
     initialLocation: initialLocation,
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
+      GoRoute(
+        path: '/first-launch',
+        builder: (context, state) => const FirstLaunchPage(),
+      ),
       GoRoute(path: '/auth', builder: (context, state) => const AuthPage()),
       GoRoute(
         path: '/pets/select',

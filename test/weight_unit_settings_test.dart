@@ -3,13 +3,14 @@ import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/records/providers/record_providers.dart';
 import 'package:all_pets_journal/features/records/services/weight_unit_resolver.dart';
-import 'package:all_pets_journal/features/settings/providers/weight_unit_providers.dart';
 import 'package:all_pets_journal/models/pet.dart';
 import 'package:all_pets_journal/models/pet_record.dart';
 import 'package:all_pets_journal/models/weight_unit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/test_persistence.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -36,7 +37,7 @@ Pet _pet(PetSpecies species) =>
 
 void main() {
   testWidgets('不再显示单独的自动文案并显示按宠物自动', (tester) async {
-    final container = ProviderContainer();
+    final container = createSeededPersistenceContainer();
     await _pump(tester, container);
 
     expect(find.text('自动'), findsNothing);
@@ -45,7 +46,7 @@ void main() {
   });
 
   testWidgets('默认重量单位标题和选项与设置文字左对齐', (tester) async {
-    final container = ProviderContainer();
+    final container = createSeededPersistenceContainer();
     await _pump(tester, container);
 
     final switchTitleX = tester
@@ -155,7 +156,7 @@ void main() {
   });
 
   testWidgets('用户手动选择 kg 或 g 后保存到全局偏好状态', (tester) async {
-    final container = ProviderContainer();
+    final container = createSeededPersistenceContainer();
     await _pump(tester, container);
     final kg = find.byKey(const Key('weight-unit-kg'));
     final g = find.byKey(const Key('weight-unit-g'));
@@ -176,19 +177,19 @@ void main() {
     );
   });
 
-  test('切换全局单位不会修改已有记录的原始值和单位', () {
+  test('切换全局单位不会修改已有记录的原始值和单位', () async {
     final originalValues = [
       for (final record in mockRecords) (record.id, record.valueLabel),
     ];
-    final container = ProviderContainer();
+    final container = createSeededPersistenceContainer();
     addTearDown(container.dispose);
 
-    container
-        .read(weightUnitPreferenceProvider.notifier)
-        .select(WeightUnitPreference.kg);
-    container
-        .read(weightUnitPreferenceProvider.notifier)
-        .select(WeightUnitPreference.g);
+    await container
+        .read(userPreferenceControllerProvider.notifier)
+        .selectWeightUnit(WeightUnitPreference.kg);
+    await container
+        .read(userPreferenceControllerProvider.notifier)
+        .selectWeightUnit(WeightUnitPreference.g);
 
     expect([
       for (final record in mockRecords) (record.id, record.valueLabel),
@@ -196,7 +197,7 @@ void main() {
   });
 
   testWidgets('320px 下自动选项独占首行且无横向溢出', (tester) async {
-    final container = ProviderContainer();
+    final container = createSeededPersistenceContainer();
     await _pump(tester, container, size: const Size(320, 700));
 
     expect(find.text('按宠物自动（推荐）'), findsOneWidget);
@@ -226,10 +227,10 @@ void main() {
   });
 
   testWidgets('水族首次体重记录未选单位时阻止保存', (tester) async {
-    final container = ProviderContainer();
-    container
-        .read(currentPetIdProvider.notifier)
-        .select(_pet(PetSpecies.aquatic).id);
+    final container = createSeededPersistenceContainer();
+    await container
+        .read(petMutationProvider.notifier)
+        .selectPet(_pet(PetSpecies.aquatic).id);
     await _pump(
       tester,
       container,
@@ -260,7 +261,7 @@ void main() {
   });
 
   testWidgets('记录页允许临时切换单位并保存结构化单位', (tester) async {
-    final container = ProviderContainer();
+    final container = createSeededPersistenceContainer();
     await _pump(
       tester,
       container,
@@ -291,13 +292,13 @@ void main() {
   });
 
   testWidgets('全局 kg 或 g 覆盖无历史物种的自动默认', (tester) async {
-    final container = ProviderContainer();
-    container
-        .read(weightUnitPreferenceProvider.notifier)
-        .select(WeightUnitPreference.kg);
-    container
-        .read(currentPetIdProvider.notifier)
-        .select(_pet(PetSpecies.reptile).id);
+    final container = createSeededPersistenceContainer();
+    await container
+        .read(userPreferenceControllerProvider.notifier)
+        .selectWeightUnit(WeightUnitPreference.kg);
+    await container
+        .read(petMutationProvider.notifier)
+        .selectPet(_pet(PetSpecies.reptile).id);
     await _pump(
       tester,
       container,

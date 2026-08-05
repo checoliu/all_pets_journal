@@ -9,6 +9,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
+import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
 
@@ -19,6 +20,16 @@ class PetProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pet = ref.watch(currentPetProvider);
     final records = ref.watch(currentPetRecordsProvider);
+    if (pet == null) {
+      return const Scaffold(
+        key: Key('pet-profile-page'),
+        body: AppEmptyState(
+          title: '宠物档案为空',
+          message: '添加宠物后即可查看档案。',
+          icon: Icons.pets_outlined,
+        ),
+      );
+    }
     return Scaffold(
       key: const Key('pet-profile-page'),
       appBar: AppBar(

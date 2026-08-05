@@ -3,6 +3,7 @@ import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/care/providers/care_providers.dart';
 import 'package:all_pets_journal/features/pets/data/pet_repository.dart';
+import 'package:all_pets_journal/features/pets/data/in_memory_pet_repository.dart';
 import 'package:all_pets_journal/features/records/add_record_page.dart';
 import 'package:all_pets_journal/features/records/data/record_repository.dart';
 import 'package:all_pets_journal/features/records/providers/record_providers.dart';
@@ -14,6 +15,8 @@ import 'package:all_pets_journal/models/pet_record.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/test_persistence.dart';
 
 final _fixedNow = DateTime(2026, 7, 26, 10);
 
@@ -28,36 +31,15 @@ class _FailingRecordRepository implements RecordRepository {
   PetRecord? getById(String id) => null;
 }
 
-class _CountingPetRepository implements PetRepository {
-  _CountingPetRepository(Iterable<Pet> seed)
-    : _pets = {for (final pet in seed) pet.id: pet};
+class _CountingPetRepository extends InMemoryPetRepository {
+  _CountingPetRepository(super.seed);
 
-  final Map<String, Pet> _pets;
   int updateCalls = 0;
 
   @override
-  List<Pet> getAll() => List.unmodifiable(_pets.values);
-
-  @override
-  Pet? getById(String id) => _pets[id];
-
-  @override
-  Pet? add({required String operationId, required Pet pet}) {
-    if (_pets.containsKey(pet.id)) {
-      return _pets[pet.id];
-    }
-    _pets[pet.id] = pet;
-    return pet;
-  }
-
-  @override
-  bool update({required String operationId, required Pet pet}) {
+  Future<Pet> updatePet({required String operationId, required Pet pet}) {
     updateCalls += 1;
-    if (!_pets.containsKey(pet.id)) {
-      return false;
-    }
-    _pets[pet.id] = pet;
-    return true;
+    return super.updatePet(operationId: operationId, pet: pet);
   }
 }
 
@@ -70,6 +52,7 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
+      ...seededPersistenceOverrides(petRepository: petRepository),
       careClockProvider.overrideWithValue(() => _fixedNow),
       recordClockProvider.overrideWithValue(() => _fixedNow),
       reminderClockProvider.overrideWithValue(() => _fixedNow),
@@ -78,8 +61,6 @@ ProviderContainer _container({
         recordRepositoryProvider.overrideWithValue(recordRepository),
       if (reminderRepository != null)
         reminderRepositoryProvider.overrideWithValue(reminderRepository),
-      if (petRepository != null)
-        petRepositoryProvider.overrideWithValue(petRepository),
       if (datePicker != null)
         recordDatePickerProvider.overrideWithValue(datePicker),
       if (timePicker != null)
@@ -521,6 +502,20 @@ void main() {
     expect(find.text('2022年6月1日'), findsOneWidget);
   });
 
+  testWidgets('编辑页不会把待记录体重展示文案写入输入框', (tester) async {
+    final pets = [
+      mockPets.first.copyWith(currentMetric: '待记录体重', clearWeight: true),
+    ];
+    final container = _container(petRepository: InMemoryPetRepository(pets));
+    await _pump(tester, container);
+    await _openPetEditor(tester);
+
+    final metric = tester.widget<TextFormField>(
+      find.byKey(const Key('edit-pet-metric-field')),
+    );
+    expect(metric.controller?.text, isEmpty);
+  });
+
   testWidgets('保存编辑后更新同一 petId', (tester) async {
     final container = _container();
     await _pump(tester, container);
@@ -530,6 +525,7 @@ void main() {
 
     final updated = container
         .read(petsProvider)
+        .value!
         .firstWhere((pet) => pet.id == 'pet-cat');
     expect(updated.id, 'pet-cat');
     expect(updated.name, '糯米新名');
@@ -539,12 +535,12 @@ void main() {
   testWidgets('保存编辑后宠物总数不增加', (tester) async {
     final container = _container();
     await _pump(tester, container);
-    final before = container.read(petsProvider).length;
+    final before = container.read(petsProvider).value!.length;
     await _openPetEditor(tester);
 
     await _savePetName(tester, '糯米档案');
 
-    expect(container.read(petsProvider), hasLength(before));
+    expect(container.read(petsProvider).value, hasLength(before));
   });
 
   testWidgets('取消编辑不修改原宠物数据', (tester) async {
@@ -559,7 +555,7 @@ void main() {
     await tester.tap(find.byKey(const Key('cancel-edit-pet')));
     await tester.pumpAndSettle();
 
-    expect(container.read(currentPetProvider).name, '糯米');
+    expect(container.read(currentPetProvider)?.name, '糯米');
     expect(find.byKey(const Key('pet-profile-page')), findsOneWidget);
   });
 

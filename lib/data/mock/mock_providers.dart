@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/persistence/persistence_providers.dart';
 import '../../models/guide.dart';
 import '../../models/care_completion.dart';
 import '../../models/care_task.dart';
@@ -7,108 +8,35 @@ import '../../models/pet.dart';
 import '../../models/pet_record.dart';
 import '../../models/pet_reminder.dart';
 import '../../features/care/providers/care_providers.dart';
-import '../../features/pets/data/in_memory_pet_repository.dart';
-import '../../features/pets/data/pet_repository.dart';
 import '../../features/records/providers/record_providers.dart';
 import '../../features/reminders/providers/reminder_providers.dart';
 import 'mock_data.dart';
+
+export '../../core/persistence/persistence_providers.dart'
+    show
+        currentPetIdProvider,
+        currentPetProvider,
+        gentleMotionEnabledProvider,
+        idGeneratorProvider,
+        inAppRemindersEnabledProvider,
+        petByIdProvider,
+        petMutationProvider,
+        petRepositoryProvider,
+        petsProvider,
+        userPreferenceControllerProvider,
+        userPreferenceRepositoryProvider,
+        userPreferencesProvider,
+        weightUnitPreferenceProvider;
 
 final petEditClockProvider = Provider<DateTime Function()>((ref) {
   return () => DateTime.now().toLocal();
 });
 
-final petRepositoryProvider = Provider<PetRepository>((ref) {
-  return InMemoryPetRepository(mockPets);
-});
-
-class PetListNotifier extends Notifier<List<Pet>> {
-  late PetRepository _repository;
-
-  @override
-  List<Pet> build() {
-    _repository = ref.watch(petRepositoryProvider);
-    return _snapshot();
-  }
-
-  bool update({required String operationId, required Pet pet}) {
-    final updated = _repository.update(operationId: operationId, pet: pet);
-    if (updated) {
-      state = _snapshot();
-      if (ref.read(currentPetIdProvider) == pet.id) {
-        ref.read(currentPetProvider.notifier).replace(pet);
-      }
-    }
-    return updated;
-  }
-
-  Pet? add({
-    required String operationId,
-    required Pet pet,
-    required bool setAsCurrent,
-  }) {
-    final created = _repository.add(operationId: operationId, pet: pet);
-    if (created == null) {
-      return null;
-    }
-    state = _snapshot();
-    if (setAsCurrent) {
-      ref.read(currentPetIdProvider.notifier).select(created.id);
-    }
-    return created;
-  }
-
-  List<Pet> _snapshot() => List.unmodifiable(_repository.getAll());
-}
-
-final petsProvider = NotifierProvider<PetListNotifier, List<Pet>>(
-  PetListNotifier.new,
-);
-
-class CurrentPetIdNotifier extends Notifier<String> {
-  @override
-  String build() => ref.read(petsProvider).first.id;
-
-  void select(String petId) {
-    if (ref.read(petsProvider).any((pet) => pet.id == petId)) {
-      state = petId;
-      ref.read(currentPetProvider.notifier).select(petId);
-    }
-  }
-}
-
-final currentPetIdProvider = NotifierProvider<CurrentPetIdNotifier, String>(
-  CurrentPetIdNotifier.new,
-);
-
-class CurrentPetNotifier extends Notifier<Pet> {
-  @override
-  Pet build() {
-    final pets = ref.read(petsProvider);
-    final currentId = ref.read(currentPetIdProvider);
-    return pets.firstWhere(
-      (pet) => pet.id == currentId,
-      orElse: () => pets.first,
-    );
-  }
-
-  void select(String petId) {
-    final pets = ref.read(petsProvider);
-    state = pets.firstWhere((pet) => pet.id == petId, orElse: () => state);
-  }
-
-  void replace(Pet pet) {
-    if (state.id == pet.id) {
-      state = pet;
-    }
-  }
-}
-
-final currentPetProvider = NotifierProvider<CurrentPetNotifier, Pet>(
-  CurrentPetNotifier.new,
-);
-
 final currentPetRecordsProvider = Provider<List<PetRecord>>((ref) {
   final petId = ref.watch(currentPetIdProvider);
+  if (petId == null) {
+    return const <PetRecord>[];
+  }
   final generatedRecords = ref.watch(
     careLoopProvider.select((state) => state.generatedRecords),
   );
@@ -124,10 +52,16 @@ final currentPetRecordsProvider = Provider<List<PetRecord>>((ref) {
 
 final todayCareTasksProvider = Provider<List<CareTask>>((ref) {
   final state = ref.watch(careLoopProvider);
+  final activePetIds = {
+    for (final pet in ref.watch(petsProvider).value ?? const <Pet>[]) pet.id,
+  };
   final scope = ref.watch(careTaskScopeProvider);
   final currentPetId = ref.watch(currentPetIdProvider);
   final now = ref.watch(careClockProvider)();
   final tasks = state.tasks.where((task) {
+    if (!activePetIds.contains(task.petId)) {
+      return false;
+    }
     final belongsToScope =
         scope == CareTaskScope.allPets || task.petId == currentPetId;
     final belongsToToday =
@@ -149,14 +83,20 @@ final todayCareTasksProvider = Provider<List<CareTask>>((ref) {
 });
 
 final careHistoryTasksProvider = Provider<List<CareTask>>((ref) {
+  final activePetIds = {
+    for (final pet in ref.watch(petsProvider).value ?? const <Pet>[]) pet.id,
+  };
   final tasks = ref
       .watch(careLoopProvider)
       .tasks
       .where(
         (task) =>
-            task.status == CareTaskStatus.completed ||
-            task.status == CareTaskStatus.skipped ||
-            task.status == CareTaskStatus.overdue,
+            activePetIds.contains(task.petId) &&
+                task.status == CareTaskStatus.completed ||
+            activePetIds.contains(task.petId) &&
+                task.status == CareTaskStatus.skipped ||
+            activePetIds.contains(task.petId) &&
+                task.status == CareTaskStatus.overdue,
       )
       .toList();
   tasks.sort((a, b) {
@@ -183,6 +123,9 @@ final latestCareCompletionProvider = Provider.family<CareCompletion?, String>((
 
 final currentPetRemindersProvider = Provider<List<PetReminder>>((ref) {
   final petId = ref.watch(currentPetIdProvider);
+  if (petId == null) {
+    return const <PetReminder>[];
+  }
   final reminders = ref
       .watch(reminderListProvider)
       .where((reminder) => reminder.petId == petId)
@@ -199,18 +142,24 @@ final currentPetRemindersProvider = Provider<List<PetReminder>>((ref) {
 });
 
 final currentQuickActionsProvider = Provider<List<String>>((ref) {
-  final species = ref.watch(currentPetProvider).species;
+  final species = ref.watch(currentPetProvider)?.species ?? PetSpecies.other;
   return quickActionsBySpecies[species] ??
       quickActionsBySpecies[PetSpecies.other]!;
 });
 
 final filteredGuidesProvider = Provider<List<GuideArticle>>((ref) {
-  final species = ref.watch(currentPetProvider).species;
+  final species = ref.watch(currentPetProvider)?.species;
+  if (species == null) {
+    return const <GuideArticle>[];
+  }
   return mockGuides.where((guide) => guide.species == species).toList();
 });
 
 final filteredGuideCategoriesProvider = Provider<List<GuideCategory>>((ref) {
-  final species = ref.watch(currentPetProvider).species;
+  final species = ref.watch(currentPetProvider)?.species;
+  if (species == null) {
+    return const <GuideCategory>[];
+  }
   return mockGuideCategories
       .where((category) => category.species == species)
       .toList();
