@@ -32,6 +32,35 @@ void main() {
     expect(find.text('进入万宠日记'), findsOneWidget);
   });
 
+  testWidgets('启动页直接进入本地模式且不展示假登录表单', (tester) async {
+    await _pumpApp(tester, initialLocation: '/splash');
+
+    await tester.tap(find.byKey(const Key('splash-continue-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('home-page')), findsOneWidget);
+    expect(find.text('登录'), findsNothing);
+    expect(find.text('注册'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('我的页面准确说明本地模式且不显示 Web 原型或演示账号', (tester) async {
+    await _pumpApp(tester, initialLocation: '/profile');
+
+    expect(find.text('本地使用模式'), findsOneWidget);
+    expect(find.text('未登录'), findsOneWidget);
+    expect(find.textContaining('Web 原型'), findsNothing);
+    expect(find.text('演示账号'), findsNothing);
+    expect(find.text('退出演示账号'), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('open-local-mode-info')));
+    await tester.tap(find.byKey(const Key('open-local-mode-info')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('local-mode-page')), findsOneWidget);
+    expect(find.text('无需账号即可使用'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+  });
+
   testWidgets('底部导航可以切换并保留四个入口', (tester) async {
     await _pumpApp(tester);
 
@@ -156,7 +185,7 @@ void main() {
     await tester.ensureVisible(submitButton);
     await tester.tap(submitButton);
     await tester.pump();
-    expect(find.text('反馈已在本地模拟提交，感谢你的建议'), findsOneWidget);
+    expect(find.text('已完成本地反馈预览，内容未发送'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();

@@ -188,7 +188,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
       builder: (dialogContext) => AlertDialog(
         key: const Key('delete-reminder-dialog'),
         title: const Text('删除提醒？'),
-        content: Text('“${reminder.title}”删除后将从本地演示列表移除。'),
+        content: Text('“${reminder.title}”删除后将从当前提醒列表移除。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),

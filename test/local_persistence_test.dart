@@ -706,6 +706,8 @@ void main() {
       await tester.pump();
 
       expect(find.text('正在读取本地档案…'), findsOneWidget);
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.routerConfig, isNotNull);
       expect(tester.takeException(), isNull);
     });
 

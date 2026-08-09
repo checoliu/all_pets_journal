@@ -1,4 +1,5 @@
 import 'package:all_pets_journal/app/app.dart';
+import 'package:all_pets_journal/core/theme/app_colors.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/care/providers/care_providers.dart';
@@ -524,6 +525,67 @@ void main() {
 
     expect(find.byKey(const Key('custom-record-type-field')), findsNothing);
     expect(find.text('日常'), findsWidgets);
+  });
+
+  testWidgets('选择项文字背景和点击区属于同一个滚动裁剪单元', (tester) async {
+    final container = _container();
+    await _pump(tester, container, initialLocation: '/records/add');
+    await tester.tap(find.byKey(const Key('record-type-choice')));
+    await tester.pumpAndSettle();
+
+    final optionId = Uri.encodeComponent('日常');
+    final surface = find.byKey(Key('app-choice-option-surface-$optionId'));
+    final option = find.byKey(Key('app-choice-option-$optionId'));
+    final options = find.byKey(const Key('app-choice-options'));
+    final surfaceWidget = tester.widget<Material>(surface);
+    final tile = tester.widget<ListTile>(option);
+
+    expect(surfaceWidget.color, AppColors.orangeSoft);
+    expect(surfaceWidget.clipBehavior, Clip.antiAlias);
+    expect(tile.tileColor, Colors.transparent);
+    expect(find.descendant(of: surface, matching: option), findsOneWidget);
+    expect(
+      find.descendant(of: surface, matching: find.text('日常')),
+      findsOneWidget,
+    );
+
+    final viewportRect = tester.getRect(options);
+    await tester.fling(options, const Offset(0, -650), 2400);
+    await tester.pumpAndSettle();
+
+    expect(surface.hitTestable(), findsNothing);
+    if (surface.evaluate().isNotEmpty) {
+      final surfaceRect = tester.getRect(surface);
+      expect(
+        surfaceRect.bottom <= viewportRect.top ||
+            surfaceRect.top >= viewportRect.bottom,
+        isTrue,
+      );
+    }
+    expect(find.text('选择记录类型'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('320px 记录类型面板快速滚动无残留布局异常', (tester) async {
+    final container = _container();
+    await _pump(
+      tester,
+      container,
+      initialLocation: '/records/add',
+      size: const Size(320, 700),
+    );
+    await tester.tap(find.byKey(const Key('record-type-choice')));
+    await tester.pumpAndSettle();
+
+    final options = find.byKey(const Key('app-choice-options'));
+    await tester.drag(options, const Offset(0, -180));
+    await tester.pump();
+    await tester.fling(options, const Offset(0, 500), 2200);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('app-choice-sheet')), findsOneWidget);
+    expect(find.text('选择记录类型'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('320px 下统一选择组件无横向溢出', (tester) async {

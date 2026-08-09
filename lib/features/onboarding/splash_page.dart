@@ -86,7 +86,7 @@ class SplashPage extends StatelessWidget {
                     label: '进入万宠日记',
                     icon: Icons.arrow_forward_rounded,
                     expand: true,
-                    onPressed: () => context.go('/auth'),
+                    onPressed: () => context.go('/home'),
                   ),
                 ],
               ),

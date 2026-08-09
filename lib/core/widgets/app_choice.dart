@@ -95,29 +95,32 @@ abstract final class AppChoiceSheet {
                       itemBuilder: (context, index) {
                         final option = options[index];
                         final selected = option.value == selectedValue;
-                        return ListTile(
-                          key: Key('app-choice-option-${option.id}'),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: AppRadius.medium,
-                          ),
-                          tileColor: selected
+                        return Material(
+                          key: Key('app-choice-option-surface-${option.id}'),
+                          color: selected
                               ? AppColors.orangeSoft
                               : Colors.transparent,
-                          leading: option.icon == null
-                              ? null
-                              : Icon(option.icon, color: AppColors.inkMuted),
-                          title: Text(option.label),
-                          subtitle: option.subtitle == null
-                              ? null
-                              : Text(option.subtitle!),
-                          trailing: selected
-                              ? const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: AppColors.orange,
-                                )
-                              : null,
-                          onTap: () =>
-                              Navigator.of(sheetContext).pop(option.value),
+                          borderRadius: AppRadius.medium,
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            key: Key('app-choice-option-${option.id}'),
+                            tileColor: Colors.transparent,
+                            leading: option.icon == null
+                                ? null
+                                : Icon(option.icon, color: AppColors.inkMuted),
+                            title: Text(option.label),
+                            subtitle: option.subtitle == null
+                                ? null
+                                : Text(option.subtitle!),
+                            trailing: selected
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: AppColors.orange,
+                                  )
+                                : null,
+                            onTap: () =>
+                                Navigator.of(sheetContext).pop(option.value),
+                          ),
                         );
                       },
                     ),

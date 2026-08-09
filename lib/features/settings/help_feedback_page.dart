@@ -39,7 +39,7 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('反馈已在本地模拟提交，感谢你的建议'),
+        content: Text('已完成本地反馈预览，内容未发送'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -63,7 +63,7 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
           children: [
             const PageHeader(
               title: '需要一点帮助？',
-              subtitle: '先看看常见问题，也可以留下一条本地模拟反馈。',
+              subtitle: '先看看常见问题，也可以体验本地反馈表单。',
             ),
             const SizedBox(height: AppSpacing.lg),
             Text('常见问题', style: Theme.of(context).textTheme.titleLarge),
@@ -86,8 +86,8 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                   Divider(),
                   _HelpItem(
                     icon: Icons.notifications_none_rounded,
-                    title: '原型会发送系统通知吗？',
-                    description: '不会。当前版本只展示本地模拟提醒，不申请通知权限，也不会连接后端。',
+                    title: '当前版本会发送系统通知吗？',
+                    description: '不会。当前版本只在 App 内展示提醒，不申请通知权限，也不会连接后端。',
                   ),
                 ],
               ),
@@ -152,13 +152,13 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                           color: AppColors.green,
                         ),
                         SizedBox(width: AppSpacing.sm),
-                        Expanded(child: Text('仅用于交互演示，不会联网，也不会发送账号、设备或联系方式。')),
+                        Expanded(child: Text('当前反馈表单不会联网，也不会发送账号、设备或联系方式。')),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                       key: const Key('submit-feedback-button'),
-                      label: '模拟提交反馈',
+                      label: '预览提交反馈',
                       icon: Icons.send_outlined,
                       expand: true,
                       onPressed: _submit,

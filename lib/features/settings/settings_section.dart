@@ -108,7 +108,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                 child: const _SettingsTextContent(
                   title: 'App 内提醒',
                   titleKey: Key('settings-reminder-title'),
-                  subtitle: '原型阶段不发送系统通知',
+                  subtitle: '当前仅在 App 内展示，不发送系统通知',
                 ),
               ),
               const Divider(),
@@ -191,7 +191,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                 key: const Key('open-help-feedback'),
                 leading: const Icon(Icons.help_outline_rounded),
                 title: const Text('帮助与反馈'),
-                subtitle: const Text('常见问题与本地模拟反馈'),
+                subtitle: const Text('常见问题与反馈入口'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: widget.onHelpAndFeedback,
               ),
@@ -205,7 +205,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
               const ListTile(
                 leading: Icon(Icons.info_outline_rounded),
                 title: Text('关于万宠日记'),
-                subtitle: Text('Web 原型 · 本地模拟数据'),
+                subtitle: Text('本地数据模式 · 多端界面预览'),
                 trailing: Icon(Icons.chevron_right_rounded),
               ),
               const Divider(),

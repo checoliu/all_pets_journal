@@ -50,6 +50,10 @@ class _FirstLaunchPageState extends ConsumerState<FirstLaunchPage> {
     });
     try {
       await ref.read(appBootstrapProvider.notifier).importExampleData();
+      if (!mounted) {
+        return;
+      }
+      context.go('/home');
     } on Object {
       if (!mounted) {
         return;

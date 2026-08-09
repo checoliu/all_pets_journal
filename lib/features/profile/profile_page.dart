@@ -4,14 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
-import '../../data/mock/mock_data.dart';
 import '../../data/mock/mock_providers.dart';
 import '../settings/settings_section.dart';
 
@@ -37,7 +35,7 @@ class ProfilePage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const PageHeader(title: '我的', subtitle: '账号、宠物与使用偏好'),
+            const PageHeader(title: '我的', subtitle: '宠物、偏好与本地数据'),
             const SizedBox(height: AppSpacing.lg),
             AppCard(
               showShadow: true,
@@ -58,18 +56,18 @@ class ProfilePage extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          mockUser.displayName,
+                          '本地使用模式',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Text(
-                          mockUser.email,
+                          '宠物档案与偏好保存在当前设备',
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: AppColors.inkMuted),
                         ),
                       ],
                     ),
                   ),
-                  const AppTag(label: '演示账号'),
+                  const AppTag(label: '未登录'),
                 ],
               ),
             ),
@@ -123,13 +121,18 @@ class ProfilePage extends ConsumerWidget {
             SettingsSection(
               onHelpAndFeedback: () => context.push('/help-feedback'),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            AppButton(
-              label: '退出演示账号',
-              icon: Icons.logout_rounded,
-              style: AppButtonStyle.outlined,
-              expand: true,
-              onPressed: () => context.go('/auth'),
+            const SizedBox(height: AppSpacing.lg),
+            AppCard(
+              key: const Key('open-local-mode-info'),
+              onTap: () => context.push('/local-mode'),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, color: AppColors.blue),
+                  SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text('了解本地数据模式')),
+                  Icon(Icons.chevron_right_rounded),
+                ],
+              ),
             ),
           ],
         ),

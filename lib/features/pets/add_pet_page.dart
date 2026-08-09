@@ -178,7 +178,7 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
             children: [
               PageHeader(
                 title: '认识一下新伙伴',
-                subtitle: '当前类型：${_species.label}，带 * 的项目为演示必填项。',
+                subtitle: '当前类型：${_species.label}，带 * 的项目为必填项。',
                 trailing: CircleAvatar(
                   radius: 30,
                   backgroundColor: AppColors.orangeSoft,

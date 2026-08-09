@@ -491,7 +491,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
               AppCard(
                 onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('原型阶段暂不读取本地相册'),
+                    content: Text('当前版本暂不支持添加图片'),
                     behavior: SnackBarBehavior.floating,
                   ),
                 ),
@@ -499,7 +499,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                   children: [
                     Icon(Icons.add_photo_alternate_outlined),
                     SizedBox(width: AppSpacing.sm),
-                    Expanded(child: Text('添加图片占位')),
+                    Expanded(child: Text('添加图片（暂不可用）')),
                     Icon(Icons.chevron_right_rounded),
                   ],
                 ),
