@@ -1,0 +1,4 @@
+interface:
+  display_name: "万宠日记 App UI 打磨"
+  short_description: "依据产品本体约束打磨 Flutter UI 与交互"
+  default_prompt: "Use $app-ui-polish to polish this Flutter App UI task within the verified product and persistence boundaries."
