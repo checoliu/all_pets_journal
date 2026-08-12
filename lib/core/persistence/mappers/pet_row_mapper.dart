@@ -20,7 +20,7 @@ class PetRowMapper {
       row.speciesDetailsJson,
       row.id,
     );
-    final arrivalDate = (row.arrivalDate ?? row.createdAt).toLocal();
+    final arrivalDate = row.arrivalDate?.toLocal();
     final currentMetric =
         row.currentMetric ??
         _weightMetric(row.weightValue, weightUnit) ??
@@ -64,7 +64,7 @@ class PetRowMapper {
       customBreedName: pet.customBreedName,
       sex: _encodeGender(pet.gender),
       birthDate: pet.birthDate?.toUtc(),
-      arrivalDate: pet.arrivalDate.toUtc(),
+      arrivalDate: pet.arrivalDate?.toUtc(),
       weightValue: pet.weightValue,
       weightUnit: pet.weightUnit?.name,
       managementMode: pet.managementUnit.name,

@@ -52,9 +52,6 @@ void main() {
     final switchTitleX = tester
         .getTopLeft(find.byKey(const Key('settings-reminder-title')))
         .dx;
-    final motionTitleX = tester
-        .getTopLeft(find.byKey(const Key('settings-motion-title')))
-        .dx;
     final weightTitleX = tester
         .getTopLeft(find.byKey(const Key('settings-weight-unit-title')))
         .dx;
@@ -71,7 +68,6 @@ void main() {
         .getCenter(find.byKey(const Key('settings-weight-unit-icon')))
         .dx;
 
-    expect((switchTitleX - motionTitleX).abs(), lessThanOrEqualTo(1));
     expect((switchTitleX - weightTitleX).abs(), lessThanOrEqualTo(1));
     expect((weightTitleX - optionsX).abs(), lessThanOrEqualTo(1));
     expect((weightTitleX - helperX).abs(), lessThanOrEqualTo(1));

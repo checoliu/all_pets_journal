@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
@@ -77,15 +78,25 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             _RecentRecords(records: records),
             const SizedBox(height: AppSpacing.xl),
-            const _SectionTitle(title: '为你推荐'),
+            const _SectionTitle(title: '示例攻略'),
             const SizedBox(height: AppSpacing.sm),
-            for (final guide in guides.take(2)) ...[
-              _HomeGuideCard(
-                guide: guide,
-                onTap: () => context.push('/guides/${guide.id}'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
+            if (guides.isEmpty)
+              const AppCard(
+                key: Key('home-guides-empty-state'),
+                child: AppEmptyState(
+                  title: '暂无对应示例攻略',
+                  message: '当前宠物类型还没有可展示的本地示例内容。',
+                  icon: Icons.menu_book_outlined,
+                ),
+              )
+            else
+              for (final guide in guides.take(2)) ...[
+                _HomeGuideCard(
+                  guide: guide,
+                  onTap: () => context.push('/guides/${guide.id}'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
           ],
         ),
       ),
@@ -256,7 +267,7 @@ class _CurrentPetCard extends StatelessWidget {
                 child: const Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.swap_horiz_rounded),
+                    AppScaledIcon(Icons.swap_horiz_rounded),
                     Text('切换', style: TextStyle(fontSize: 11)),
                   ],
                 ),
@@ -349,23 +360,27 @@ class _EntryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: AppRadius.medium,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppColors.orange),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-          ],
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        borderRadius: AppRadius.medium,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppScaledIcon(icon, color: AppColors.orangeText),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -415,6 +430,7 @@ class _QuickActions extends StatelessWidget {
                 width: width,
                 child: AppCard(
                   key: Key('quick-action-$action'),
+                  semanticLabel: '添加$action记录',
                   onTap: () => onTap(action),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xs,
@@ -425,10 +441,10 @@ class _QuickActions extends StatelessWidget {
                       CircleAvatar(
                         radius: 20,
                         backgroundColor: AppColors.blueSoft,
-                        child: Icon(
+                        child: AppScaledIcon(
                           _actionIcon(action),
-                          size: 20,
-                          color: AppColors.blue,
+                          baseSize: 20,
+                          color: AppColors.blueText,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -479,6 +495,16 @@ class _RecentRecords extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (records.isEmpty) {
+      return const AppCard(
+        key: Key('home-records-empty-state'),
+        child: AppEmptyState(
+          title: '还没有最近记录',
+          message: '添加一条记录后，会在这里显示最近的变化。',
+          icon: Icons.edit_note_rounded,
+        ),
+      );
+    }
     return AppCard(
       child: Column(
         children: [
@@ -495,7 +521,7 @@ class _RecentRecords extends StatelessWidget {
                   ),
                   child: Icon(
                     _recordIcon(records[index].type),
-                    color: AppColors.orange,
+                    color: AppColors.orangeText,
                     size: 20,
                   ),
                 ),
@@ -570,6 +596,7 @@ class _HomeGuideCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       key: Key('home-guide-${guide.id}'),
+      semanticLabel: '查看示例攻略：${guide.title}',
       onTap: onTap,
       child: Row(
         children: [
@@ -606,11 +633,13 @@ class _HomeGuideCard extends StatelessWidget {
                     context,
                   ).textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                const AppTag(label: '本地示例'),
               ],
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
-          const Icon(Icons.chevron_right_rounded),
+          const AppScaledIcon(Icons.chevron_right_rounded),
         ],
       ),
     );

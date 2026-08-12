@@ -66,7 +66,7 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
   late PetGender _gender;
   late PetManagementUnit _managementUnit;
   late DateTime? _birthDate;
-  late DateTime _arrivalDate;
+  late DateTime? _arrivalDate;
   late bool _breedIsCustom;
   bool _isSubmitting = false;
   String? _submitError;
@@ -142,9 +142,10 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
 
   Future<void> _selectArrivalDate() async {
     final now = ref.read(petEditClockProvider)();
+    final current = _arrivalDate;
     final selected = await showDatePicker(
       context: context,
-      initialDate: _arrivalDate.isAfter(now) ? now : _arrivalDate,
+      initialDate: current == null || current.isAfter(now) ? now : current,
       firstDate: DateTime(1980),
       lastDate: DateTime(now.year, now.month, now.day),
       helpText: '选择到家日期',
@@ -175,6 +176,7 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
       birthDate: _birthDate,
       clearBirthDate: _birthDate == null,
       arrivalDate: _arrivalDate,
+      clearArrivalDate: _arrivalDate == null,
       currentMetric: metric,
       weightValue: weight?.$1,
       weightUnit: weight?.$2,
@@ -369,13 +371,19 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
                 label: '出生日期或年龄',
                 value: _birthDate == null ? '未填写' : _dateLabel(_birthDate!),
                 onTap: _isSubmitting ? null : _selectBirthDate,
+                onClear: _birthDate == null || _isSubmitting
+                    ? null
+                    : () => setState(() => _birthDate = null),
               ),
               const SizedBox(height: AppSpacing.md),
               _DateField(
                 key: const Key('edit-pet-arrival-date'),
                 label: '到家日期',
-                value: _dateLabel(_arrivalDate),
+                value: _arrivalDate == null ? '未填写' : _dateLabel(_arrivalDate!),
                 onTap: _isSubmitting ? null : _selectArrivalDate,
+                onClear: _arrivalDate == null || _isSubmitting
+                    ? null
+                    : () => setState(() => _arrivalDate = null),
               ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
@@ -500,16 +508,19 @@ class _DateField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
+    this.onClear,
     super.key,
   });
 
   final String label;
   final String value;
   final VoidCallback? onTap;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      semanticLabel: '$label，$value',
       onTap: onTap,
       child: Row(
         children: [
@@ -528,6 +539,12 @@ class _DateField extends StatelessWidget {
               ],
             ),
           ),
+          if (onClear != null)
+            IconButton(
+              tooltip: '清除$label',
+              onPressed: onClear,
+              icon: const Icon(Icons.close_rounded, size: 20),
+            ),
           const Icon(Icons.calendar_today_outlined, size: 20),
         ],
       ),

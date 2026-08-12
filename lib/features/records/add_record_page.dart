@@ -7,7 +7,9 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_choice.dart';
+import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_tag.dart';
+import '../../core/widgets/demo_data_notice.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
@@ -126,7 +128,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(
-          content: Text('已保存记录'),
+          content: Text('本次记录已添加'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -303,6 +305,11 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.sm),
+              const DemoDataNotice(
+                key: Key('record-demo-data-notice'),
+                message: '当前记录仅在本次使用期间保留，重新启动后会恢复为演示内容。',
+              ),
               const SizedBox(height: AppSpacing.lg),
               AppChoiceField<String>(
                 key: const Key('record-type-choice'),
@@ -460,10 +467,14 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
               const SizedBox(height: AppSpacing.md),
               AppCard(
                 key: const Key('record-occurred-at'),
+                semanticLabel: '修改记录发生时间',
                 onTap: _isSubmitting ? null : _selectOccurredAt,
                 child: Row(
                   children: [
-                    const Icon(Icons.schedule_rounded, color: AppColors.blue),
+                    const AppScaledIcon(
+                      Icons.schedule_rounded,
+                      color: AppColors.blueText,
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Column(
@@ -483,25 +494,49 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xxs),
-                    const Icon(Icons.chevron_right_rounded, size: 20),
+                    const AppScaledIcon(
+                      Icons.chevron_right_rounded,
+                      baseSize: 20,
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               AppCard(
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('当前版本暂不支持添加图片'),
-                    behavior: SnackBarBehavior.floating,
+                key: const Key('record-image-unavailable'),
+                color: AppColors.cream,
+                child: Semantics(
+                  container: true,
+                  enabled: false,
+                  label: '添加图片，暂不可用',
+                  child: const ExcludeSemantics(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppScaledIcon(
+                          Icons.add_photo_alternate_outlined,
+                          color: AppColors.inkMuted,
+                        ),
+                        SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '添加图片',
+                                style: TextStyle(color: AppColors.inkMuted),
+                              ),
+                              SizedBox(height: AppSpacing.xxs),
+                              Text(
+                                '暂不可用',
+                                style: TextStyle(color: AppColors.inkMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.add_photo_alternate_outlined),
-                    SizedBox(width: AppSpacing.sm),
-                    Expanded(child: Text('添加图片（暂不可用）')),
-                    Icon(Icons.chevron_right_rounded),
-                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),

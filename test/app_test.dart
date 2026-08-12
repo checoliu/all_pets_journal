@@ -185,7 +185,7 @@ void main() {
     await tester.ensureVisible(submitButton);
     await tester.tap(submitButton);
     await tester.pump();
-    expect(find.text('已完成本地反馈预览，内容未发送'), findsOneWidget);
+    expect(find.text('已检查本地反馈内容，未发送'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();

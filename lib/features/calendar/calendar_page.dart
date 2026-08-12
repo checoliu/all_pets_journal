@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
@@ -82,7 +83,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 children: [
                   const CircleAvatar(
                     backgroundColor: AppColors.greenSoft,
-                    child: Icon(Icons.history_rounded, color: AppColors.green),
+                    child: AppScaledIcon(
+                      Icons.history_rounded,
+                      color: AppColors.greenText,
+                    ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   const Expanded(
@@ -116,7 +120,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       IconButton(
                         tooltip: '上个月',
                         onPressed: () => _changeMonth(-1),
-                        icon: const Icon(Icons.chevron_left_rounded),
+                        icon: const AppScaledIcon(Icons.chevron_left_rounded),
                       ),
                       Expanded(
                         child: Text(
@@ -128,7 +132,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       IconButton(
                         tooltip: '下个月',
                         onPressed: () => _changeMonth(1),
-                        icon: const Icon(Icons.chevron_right_rounded),
+                        icon: const AppScaledIcon(Icons.chevron_right_rounded),
                       ),
                     ],
                   ),
@@ -165,49 +169,75 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             return const SizedBox.shrink();
                           }
                           final selected = _sameDay(date, _selectedDate);
-                          final hasRecord = records.any(
-                            (record) => _sameDay(record.occurredAt, date),
-                          );
-                          final hasReminder = reminders.any(
-                            (reminder) => _sameDay(reminder.dueAt, date),
-                          );
-                          return InkWell(
-                            borderRadius: AppRadius.small,
-                            onTap: () => setState(() => _selectedDate = date),
-                            child: Container(
-                              margin: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? AppColors.orangeSoft
-                                    : Colors.transparent,
-                                borderRadius: AppRadius.small,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '${date.day}',
-                                    style: TextStyle(
-                                      fontWeight: selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
+                          final recordCount = records
+                              .where(
+                                (record) => _sameDay(record.occurredAt, date),
+                              )
+                              .length;
+                          final reminderCount = reminders
+                              .where(
+                                (reminder) => _sameDay(reminder.dueAt, date),
+                              )
+                              .length;
+                          final eventCount = recordCount + reminderCount;
+                          return Semantics(
+                            key: Key(
+                              'calendar-day-${date.year}-${date.month}-${date.day}',
+                            ),
+                            label:
+                                '${date.year}年${date.month}月${date.day}日'
+                                '${selected ? '，已选择' : ''}'
+                                '${eventCount > 0 ? '，$eventCount项记录' : ''}',
+                            button: true,
+                            selected: selected,
+                            excludeSemantics: true,
+                            child: InkWell(
+                              borderRadius: AppRadius.small,
+                              onTap: () => setState(() => _selectedDate = date),
+                              child: Container(
+                                margin: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? AppColors.orangeSoft
+                                      : Colors.transparent,
+                                  borderRadius: AppRadius.small,
+                                ),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Text(
+                                      '${date.day}',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontWeight: selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      if (hasRecord)
-                                        const _EventDot(
-                                          color: AppColors.orange,
+                                    if (eventCount > 0)
+                                      Positioned(
+                                        bottom: 4,
+                                        left: 0,
+                                        right: 0,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            if (recordCount > 0)
+                                              const _EventDot(
+                                                color: AppColors.orange,
+                                              ),
+                                            if (reminderCount > 0) ...[
+                                              const SizedBox(width: 3),
+                                              const _EventDot(
+                                                color: AppColors.green,
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                      if (hasReminder) ...[
-                                        const SizedBox(width: 3),
-                                        const _EventDot(color: AppColors.green),
-                                      ],
-                                    ],
-                                  ),
-                                ],
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           );
@@ -224,7 +254,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         _selectedDate = DateTime(now.year, now.month, now.day);
                       });
                     },
-                    icon: const Icon(Icons.today_outlined),
+                    icon: const AppScaledIcon(Icons.today_outlined),
                     label: const Text('回到今天'),
                   ),
                 ],
@@ -241,7 +271,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => context.push('/records/add'),
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const AppScaledIcon(Icons.add_rounded),
                   label: const Text('添加记录'),
                 ),
               ],

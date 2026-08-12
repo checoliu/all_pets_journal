@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_scaled_icon.dart';
+
 enum AppButtonStyle { filled, outlined, text }
 
 class AppButton extends StatelessWidget {
@@ -26,7 +28,7 @@ class AppButton extends StatelessWidget {
             ? FilledButton(onPressed: onPressed, child: Text(label))
             : FilledButton.icon(
                 onPressed: onPressed,
-                icon: Icon(icon),
+                icon: AppScaledIcon(icon!),
                 label: Text(label),
               ),
       AppButtonStyle.outlined =>
@@ -34,7 +36,7 @@ class AppButton extends StatelessWidget {
             ? OutlinedButton(onPressed: onPressed, child: Text(label))
             : OutlinedButton.icon(
                 onPressed: onPressed,
-                icon: Icon(icon),
+                icon: AppScaledIcon(icon!),
                 label: Text(label),
               ),
       AppButtonStyle.text =>
@@ -42,7 +44,7 @@ class AppButton extends StatelessWidget {
             ? TextButton(onPressed: onPressed, child: Text(label))
             : TextButton.icon(
                 onPressed: onPressed,
-                icon: Icon(icon),
+                icon: AppScaledIcon(icon!),
                 label: Text(label),
               ),
     };

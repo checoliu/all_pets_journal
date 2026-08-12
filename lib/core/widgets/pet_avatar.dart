@@ -17,7 +17,7 @@ class PetAvatar extends StatelessWidget {
 
   static IconData iconFor(PetSpecies species) => switch (species) {
     PetSpecies.cat => Icons.pets_rounded,
-    PetSpecies.dog => Icons.cruelty_free_rounded,
+    PetSpecies.dog => Icons.pets_outlined,
     PetSpecies.bird => Icons.flutter_dash_rounded,
     PetSpecies.aquatic => Icons.water_rounded,
     PetSpecies.reptile => Icons.landscape_rounded,

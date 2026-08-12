@@ -50,7 +50,7 @@ class Pet {
     required this.managementUnit,
     required String breed,
     required this.gender,
-    required this.arrivalDate,
+    this.arrivalDate,
     required this.currentMetric,
     required this.avatarColorValue,
     this.breedId,
@@ -80,7 +80,7 @@ class Pet {
   final String? customBreedName;
   final PetGender gender;
   final DateTime? birthDate;
-  final DateTime arrivalDate;
+  final DateTime? arrivalDate;
   final String currentMetric;
   final double? weightValue;
   final WeightUnit? weightUnit;
@@ -117,6 +117,7 @@ class Pet {
     DateTime? birthDate,
     bool clearBirthDate = false,
     DateTime? arrivalDate,
+    bool clearArrivalDate = false,
     String? currentMetric,
     double? weightValue,
     WeightUnit? weightUnit,
@@ -146,7 +147,7 @@ class Pet {
           : customBreedName ?? this.customBreedName,
       gender: gender ?? this.gender,
       birthDate: clearBirthDate ? null : birthDate ?? this.birthDate,
-      arrivalDate: arrivalDate ?? this.arrivalDate,
+      arrivalDate: clearArrivalDate ? null : arrivalDate ?? this.arrivalDate,
       currentMetric: currentMetric ?? this.currentMetric,
       weightValue: clearWeight ? null : weightValue ?? this.weightValue,
       weightUnit: clearWeight ? null : weightUnit ?? this.weightUnit,

@@ -310,7 +310,7 @@ void main() {
 
     await _saveRecord(tester, tapTwice: true);
 
-    expect(find.text('已保存记录'), findsOneWidget);
+    expect(find.text('本次记录已添加'), findsOneWidget);
   });
 
   testWidgets('添加记录保存失败不显示成功提示', (tester) async {
@@ -321,7 +321,7 @@ void main() {
 
     expect(find.byKey(const Key('add-record-page')), findsOneWidget);
     expect(find.text('保存失败，请稍后重试'), findsOneWidget);
-    expect(find.text('已保存记录'), findsNothing);
+    expect(find.text('本次记录已添加'), findsNothing);
   });
 
   testWidgets('新建提醒快速点击只创建一条且提示一次', (tester) async {
@@ -343,7 +343,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.getAll(), hasLength(1));
-    expect(find.text('已创建提醒'), findsOneWidget);
+    expect(find.text('已加入当前提醒列表'), findsOneWidget);
   });
 
   testWidgets('编辑宠物快速点击只更新一次', (tester) async {

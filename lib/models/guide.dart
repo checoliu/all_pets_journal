@@ -23,7 +23,7 @@ class GuideArticle {
     required this.updatedAt,
     required this.coverColorValue,
     this.tags = const [],
-    this.source = '万宠日记内容组',
+    this.source = '本地示例内容',
   });
 
   final String id;

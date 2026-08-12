@@ -12,6 +12,7 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.md),
     this.color = AppColors.warmSurface,
     this.showShadow = false,
+    this.semanticLabel,
     super.key,
   });
 
@@ -20,9 +21,23 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color color;
   final bool showShadow;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
+    final content = Padding(padding: padding, child: child);
+    final materialChild = onTap == null
+        ? content
+        : Semantics(
+            button: true,
+            container: true,
+            label: semanticLabel,
+            child: InkWell(
+              borderRadius: AppRadius.large,
+              onTap: onTap,
+              child: content,
+            ),
+          );
     return Container(
       decoration: BoxDecoration(
         borderRadius: AppRadius.large,
@@ -33,11 +48,7 @@ class AppCard extends StatelessWidget {
         color: color,
         borderRadius: AppRadius.large,
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          borderRadius: AppRadius.large,
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
+        child: materialChild,
       ),
     );
   }

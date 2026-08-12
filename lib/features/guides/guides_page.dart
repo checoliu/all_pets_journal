@@ -59,7 +59,7 @@ class _GuidesPageState extends ConsumerState<GuidesPage> {
           children: [
             PageHeader(
               title: '饲养攻略',
-              subtitle: '只显示适合${pet.name}的${pet.species.label}内容',
+              subtitle: '当前展示按${pet.name}物种筛选的本地示例内容',
               trailing: PetAvatar(pet: pet, size: 46),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -67,7 +67,7 @@ class _GuidesPageState extends ConsumerState<GuidesPage> {
               color: Color(pet.avatarColorValue).withValues(alpha: 0.25),
               child: Row(
                 children: [
-                  const Icon(Icons.tune_rounded, color: AppColors.orange),
+                  const Icon(Icons.tune_rounded, color: AppColors.orangeText),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
@@ -107,17 +107,27 @@ class _GuidesPageState extends ConsumerState<GuidesPage> {
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              '${visibleGuides.length} 篇精选内容',
+              '${visibleGuides.length} 篇本地示例',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: AppSpacing.sm),
-            for (final guide in visibleGuides) ...[
-              _GuideCard(
-                guide: guide,
-                onTap: () => context.push('/guides/${guide.id}'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
+            if (visibleGuides.isEmpty)
+              const AppCard(
+                key: Key('guides-empty-state'),
+                child: AppEmptyState(
+                  title: '暂无对应示例攻略',
+                  message: '可以切换分类，或稍后再查看此物种的本地示例内容。',
+                  icon: Icons.menu_book_outlined,
+                ),
+              )
+            else
+              for (final guide in visibleGuides) ...[
+                _GuideCard(
+                  guide: guide,
+                  onTap: () => context.push('/guides/${guide.id}'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
           ],
         ),
       ),
@@ -135,6 +145,7 @@ class _GuideCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       key: Key('guide-card-${guide.id}'),
+      semanticLabel: '查看示例攻略：${guide.title}',
       onTap: onTap,
       padding: EdgeInsets.zero,
       child: LayoutBuilder(
@@ -180,7 +191,10 @@ class _GuideCard extends StatelessWidget {
                 Wrap(
                   spacing: AppSpacing.xs,
                   runSpacing: AppSpacing.xs,
-                  children: [for (final tag in guide.tags) AppTag(label: tag)],
+                  children: [
+                    const AppTag(label: '本地示例'),
+                    for (final tag in guide.tags) AppTag(label: tag),
+                  ],
                 ),
               ],
             ),

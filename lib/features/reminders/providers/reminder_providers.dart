@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/mock/mock_data.dart';
@@ -7,6 +8,34 @@ import '../data/reminder_repository.dart';
 
 final reminderClockProvider = Provider<DateTime Function()>((ref) {
   return () => DateTime.now().toLocal();
+});
+
+typedef ReminderDatePicker =
+    Future<DateTime?> Function(BuildContext context, DateTime initialDate);
+
+typedef ReminderTimePicker =
+    Future<TimeOfDay?> Function(BuildContext context, TimeOfDay initialTime);
+
+final reminderDatePickerProvider = Provider<ReminderDatePicker>((ref) {
+  return (context, initialDate) => showDatePicker(
+    context: context,
+    initialDate: initialDate,
+    firstDate: DateTime(2000),
+    lastDate: DateTime(2100),
+    helpText: '选择提醒日期',
+    cancelText: '取消',
+    confirmText: '下一步',
+  );
+});
+
+final reminderTimePickerProvider = Provider<ReminderTimePicker>((ref) {
+  return (context, initialTime) => showTimePicker(
+    context: context,
+    initialTime: initialTime,
+    helpText: '选择提醒时间',
+    cancelText: '取消',
+    confirmText: '确定',
+  );
 });
 
 final reminderRepositoryProvider = Provider<ReminderRepository>((ref) {
@@ -24,7 +53,7 @@ class ReminderListNotifier extends Notifier<List<PetReminder>> {
     return _snapshot();
   }
 
-  bool create({required String petId, required String title}) {
+  bool create({required String petId, required String title, DateTime? dueAt}) {
     final cleanTitle = title.trim();
     if (cleanTitle.isEmpty || cleanTitle.length > 60) {
       return false;
@@ -37,7 +66,7 @@ class ReminderListNotifier extends Notifier<List<PetReminder>> {
       petId: petId,
       type: 'custom',
       title: cleanTitle,
-      dueAt: now.add(const Duration(hours: 1)),
+      dueAt: (dueAt ?? now.add(const Duration(hours: 1))).toLocal(),
       scheduleLabel: '单次',
     );
     final created = _repository.addIfAbsent(reminder);
@@ -48,6 +77,10 @@ class ReminderListNotifier extends Notifier<List<PetReminder>> {
   }
 
   bool updateTitle({required String id, required String title}) {
+    return update(id: id, title: title);
+  }
+
+  bool update({required String id, required String title, DateTime? dueAt}) {
     final cleanTitle = title.trim();
     if (cleanTitle.isEmpty || cleanTitle.length > 60) {
       return false;
@@ -56,7 +89,12 @@ class ReminderListNotifier extends Notifier<List<PetReminder>> {
     if (reminder == null) {
       return false;
     }
-    return _update(reminder.copyWith(title: cleanTitle));
+    return _update(
+      reminder.copyWith(
+        title: cleanTitle,
+        dueAt: dueAt?.toLocal() ?? reminder.dueAt,
+      ),
+    );
   }
 
   bool togglePinned(String id) {

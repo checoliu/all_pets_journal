@@ -84,7 +84,7 @@ void main() {
     await _enterAndSave(tester, '检查夜间饮水');
 
     expect(find.text('检查夜间饮水'), findsOneWidget);
-    expect(find.text('已创建提醒'), findsOneWidget);
+    expect(find.text('已加入当前提醒列表'), findsOneWidget);
   });
 
   testWidgets('保存后只创建一条提醒', (tester) async {

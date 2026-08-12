@@ -95,8 +95,9 @@ class PetProfilePage extends ConsumerWidget {
                   _InfoRow(label: '性别', value: pet.gender.label),
                   _InfoRow(
                     label: '到家日期',
-                    value:
-                        '${pet.arrivalDate.year}.${pet.arrivalDate.month.toString().padLeft(2, '0')}.${pet.arrivalDate.day.toString().padLeft(2, '0')}',
+                    value: pet.arrivalDate == null
+                        ? '未填写'
+                        : '${pet.arrivalDate!.year}.${pet.arrivalDate!.month.toString().padLeft(2, '0')}.${pet.arrivalDate!.day.toString().padLeft(2, '0')}',
                   ),
                   _InfoRow(
                     label: '管理方式',

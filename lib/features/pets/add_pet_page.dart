@@ -37,6 +37,7 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
   final Map<String, String> _detailValues = {};
   PetGender _gender = PetGender.unknown;
   PetManagementUnit _unit = PetManagementUnit.individual;
+  DateTime? _arrivalDate;
   bool _breedIsCustom = false;
   bool _isSubmitting = false;
   String? _submitError;
@@ -79,7 +80,6 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
       _submitError = null;
     });
     FocusScope.of(context).unfocus();
-    final now = ref.read(petEditClockProvider)();
     final petId = ref.read(idGeneratorProvider).next('pet');
     final metric = _metricController.text.trim();
     final weight = parsePetWeightMetric(metric, _species);
@@ -93,7 +93,7 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
       breedDisplayName: _breedIsCustom ? null : _breedController.text.trim(),
       customBreedName: _breedIsCustom ? _breedController.text.trim() : null,
       gender: _gender,
-      arrivalDate: now,
+      arrivalDate: _arrivalDate,
       currentMetric: metric.isEmpty
           ? (_species == PetSpecies.aquatic ? '待补充管理信息' : '待记录体重')
           : metric,
@@ -153,6 +153,25 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
     }
     _breedController.text = selection.name;
     setState(() => _breedIsCustom = selection.isCustom);
+  }
+
+  Future<void> _selectArrivalDate() async {
+    if (_isSubmitting) {
+      return;
+    }
+    final now = ref.read(petEditClockProvider)();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _arrivalDate ?? now,
+      firstDate: DateTime(1980),
+      lastDate: DateTime(now.year, now.month, now.day),
+      helpText: '选择到家日期',
+      cancelText: '取消',
+      confirmText: '确定',
+    );
+    if (mounted && selected != null) {
+      setState(() => _arrivalDate = selected);
+    }
   }
 
   @override
@@ -262,6 +281,18 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
                           ),
                       ],
                       onChanged: (value) => setState(() => _gender = value),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _OptionalDateField(
+                      key: const Key('pet-arrival-date-field'),
+                      label: '到家日期（选填）',
+                      value: _arrivalDate == null
+                          ? '未填写'
+                          : _dateLabel(_arrivalDate!),
+                      onTap: _isSubmitting ? null : _selectArrivalDate,
+                      onClear: _arrivalDate == null || _isSubmitting
+                          ? null
+                          : () => setState(() => _arrivalDate = null),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextFormField(
@@ -417,3 +448,55 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
     PetSpecies.other => 0xFFE6DDD2,
   };
 }
+
+class _OptionalDateField extends StatelessWidget {
+  const _OptionalDateField({
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.onClear,
+    super.key,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      semanticLabel: '$label，$value',
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(value, style: Theme.of(context).textTheme.titleMedium),
+              ],
+            ),
+          ),
+          if (onClear != null)
+            IconButton(
+              tooltip: '清除到家日期',
+              onPressed: onClear,
+              icon: const Icon(Icons.close_rounded, size: 20),
+            ),
+          const Icon(Icons.calendar_today_outlined, size: 20),
+        ],
+      ),
+    );
+  }
+}
+
+String _dateLabel(DateTime value) =>
+    '${value.year}年${value.month}月${value.day}日';

@@ -5,7 +5,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_tag.dart';
-import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/responsive_page.dart';
 import '../../../core/widgets/status_views.dart';
 import '../../../data/mock/mock_providers.dart';
@@ -30,11 +29,13 @@ class CareHistoryPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageHeader(
-                title: '照护历史',
-                subtitle: '保留完成、跳过与逾期状态，方便核对谁在何时做了什么。',
+              Text(
+                '保留完成、跳过与逾期状态，方便核对谁在何时做了什么。',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 '当前为本地演示数据，App 重启后会恢复初始状态。',
                 style: Theme.of(

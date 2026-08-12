@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_tag.dart';
+import '../../core/widgets/demo_data_notice.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
@@ -52,6 +54,11 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
               subtitle: '按实际安排管理，不自动生成医疗周期。',
               trailing: PetAvatar(pet: pet, size: 48),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            const DemoDataNotice(
+              key: Key('reminder-demo-data-notice'),
+              message: '当前提醒仅在本次使用期间保留，不会发送系统通知；重新启动后会恢复为演示内容。',
+            ),
             const SizedBox(height: AppSpacing.lg),
             Wrap(
               spacing: AppSpacing.xs,
@@ -62,15 +69,25 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            for (final reminder in reminders) ...[
-              _ReminderCard(
-                reminder: reminder,
-                isProcessing: _processingReminderIds.contains(reminder.id),
-                onCompletedChanged: (value) => _setCompleted(reminder, value),
-                onMore: () => _showReminderActions(reminder),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
+            if (reminders.isEmpty)
+              const AppCard(
+                key: Key('reminder-empty-state'),
+                child: AppEmptyState(
+                  title: '还没有提醒',
+                  message: '创建一条提醒，安排下一件需要留意的事情。',
+                  icon: Icons.notifications_none_rounded,
+                ),
+              )
+            else
+              for (final reminder in reminders) ...[
+                _ReminderCard(
+                  reminder: reminder,
+                  isProcessing: _processingReminderIds.contains(reminder.id),
+                  onCompletedChanged: (value) => _setCompleted(reminder, value),
+                  onMore: () => _showReminderActions(reminder),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
             const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
@@ -168,10 +185,13 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
       context: context,
       builder: (dialogContext) => _NewReminderDialog(
         initialTitle: reminder.title,
+        initialDueAt: reminder.dueAt,
+        selectDate: ref.read(reminderDatePickerProvider),
+        selectTime: ref.read(reminderTimePickerProvider),
         isEditing: true,
-        onSave: (title) async => ref
+        onSave: (title, dueAt) async => ref
             .read(reminderListProvider.notifier)
-            .updateTitle(id: reminder.id, title: title),
+            .update(id: reminder.id, title: title, dueAt: dueAt),
       ),
     );
     if (!mounted || updated != true) {
@@ -179,7 +199,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('已保存提醒')));
+      ..showSnackBar(const SnackBar(content: Text('提醒内容已更新')));
   }
 
   Future<void> _confirmDelete(PetReminder reminder) async {
@@ -234,13 +254,18 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
       created = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => _NewReminderDialog(
-          onSave: (title) async {
+          initialDueAt: ref
+              .read(reminderClockProvider)()
+              .add(const Duration(hours: 1)),
+          selectDate: ref.read(reminderDatePickerProvider),
+          selectTime: ref.read(reminderTimePickerProvider),
+          onSave: (title, dueAt) async {
             if (!mounted) {
               return false;
             }
             return ref
                 .read(reminderListProvider.notifier)
-                .create(petId: petId, title: title);
+                .create(petId: petId, title: title, dueAt: dueAt);
           },
         ),
       );
@@ -254,7 +279,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(
-          content: Text('已创建提醒'),
+          content: Text('已加入当前提醒列表'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -264,11 +289,17 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
 class _NewReminderDialog extends StatefulWidget {
   const _NewReminderDialog({
     required this.onSave,
+    required this.initialDueAt,
+    required this.selectDate,
+    required this.selectTime,
     this.initialTitle,
     this.isEditing = false,
   });
 
-  final Future<bool> Function(String title) onSave;
+  final Future<bool> Function(String title, DateTime dueAt) onSave;
+  final DateTime initialDueAt;
+  final ReminderDatePicker selectDate;
+  final ReminderTimePicker selectTime;
   final String? initialTitle;
   final bool isEditing;
 
@@ -279,6 +310,7 @@ class _NewReminderDialog extends StatefulWidget {
 class _NewReminderDialogState extends State<_NewReminderDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
+  late DateTime _dueAt;
   final _titleFocusNode = FocusNode();
   bool _isSubmitting = false;
   String? _submitError;
@@ -287,6 +319,7 @@ class _NewReminderDialogState extends State<_NewReminderDialog> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.initialTitle);
+    _dueAt = widget.initialDueAt.toLocal();
   }
 
   @override
@@ -307,7 +340,7 @@ class _NewReminderDialogState extends State<_NewReminderDialog> {
     _titleFocusNode.unfocus();
 
     try {
-      final saved = await widget.onSave(_titleController.text.trim());
+      final saved = await widget.onSave(_titleController.text.trim(), _dueAt);
       if (!mounted) {
         return;
       }
@@ -337,6 +370,36 @@ class _NewReminderDialogState extends State<_NewReminderDialog> {
     Navigator.of(context).pop(false);
   }
 
+  Future<void> _selectDueAt() async {
+    if (_isSubmitting) {
+      return;
+    }
+    _titleFocusNode.unfocus();
+    final selectedDate = await widget.selectDate(
+      context,
+      DateTime(_dueAt.year, _dueAt.month, _dueAt.day),
+    );
+    if (!mounted || selectedDate == null) {
+      return;
+    }
+    final selectedTime = await widget.selectTime(
+      context,
+      TimeOfDay.fromDateTime(_dueAt),
+    );
+    if (!mounted || selectedTime == null) {
+      return;
+    }
+    setState(() {
+      _dueAt = DateTime(
+        selectedDate.year,
+        selectedDate.month,
+        selectedDate.day,
+        selectedTime.hour,
+        selectedTime.minute,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -344,49 +407,85 @@ class _NewReminderDialogState extends State<_NewReminderDialog> {
         widget.isEditing ? 'edit-reminder-dialog' : 'new-reminder-dialog',
       ),
       title: Text(widget.isEditing ? '编辑提醒' : '新建提醒'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextFormField(
-              key: Key(
-                widget.isEditing
-                    ? 'edit-reminder-title-field'
-                    : 'new-reminder-title-field',
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFormField(
+                key: Key(
+                  widget.isEditing
+                      ? 'edit-reminder-title-field'
+                      : 'new-reminder-title-field',
+                ),
+                controller: _titleController,
+                focusNode: _titleFocusNode,
+                autofocus: true,
+                maxLength: 60,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                decoration: const InputDecoration(
+                  labelText: '提醒名称',
+                  hintText: '例如：检查饮水',
+                ),
+                validator: (value) {
+                  final title = value?.trim() ?? '';
+                  if (title.isEmpty) {
+                    return '请输入提醒名称';
+                  }
+                  if (title.length > 60) {
+                    return '提醒名称不能超过 60 个字符';
+                  }
+                  return null;
+                },
               ),
-              controller: _titleController,
-              focusNode: _titleFocusNode,
-              autofocus: true,
-              maxLength: 60,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: const InputDecoration(
-                labelText: '提醒名称',
-                hintText: '例如：检查饮水',
+              const SizedBox(height: AppSpacing.sm),
+              AppCard(
+                key: const Key('reminder-due-at-field'),
+                semanticLabel: '修改提醒日期和时间',
+                onTap: _isSubmitting ? null : _selectDueAt,
+                child: Row(
+                  children: [
+                    const AppScaledIcon(
+                      Icons.schedule_rounded,
+                      color: AppColors.blueText,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '提醒时间',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: AppColors.inkMuted),
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            _reminderDateTimeLabel(_dueAt),
+                            key: const Key('reminder-due-at-label'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const AppScaledIcon(Icons.chevron_right_rounded),
+                  ],
+                ),
               ),
-              validator: (value) {
-                final title = value?.trim() ?? '';
-                if (title.isEmpty) {
-                  return '请输入提醒名称';
-                }
-                if (title.length > 60) {
-                  return '提醒名称不能超过 60 个字符';
-                }
-                return null;
-              },
-            ),
-            if (_submitError != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                _submitError!,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: AppColors.danger),
-              ),
+              if (_submitError != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _submitError!,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       actions: [
@@ -406,6 +505,11 @@ class _NewReminderDialogState extends State<_NewReminderDialog> {
     );
   }
 }
+
+String _reminderDateTimeLabel(DateTime value) =>
+    '${value.year}年${value.month}月${value.day}日 '
+    '${value.hour.toString().padLeft(2, '0')}:'
+    '${value.minute.toString().padLeft(2, '0')}';
 
 class _ReminderCard extends StatelessWidget {
   const _ReminderCard({
@@ -453,7 +557,7 @@ class _ReminderCard extends StatelessWidget {
                   Icons.push_pin_rounded,
                   key: Key('reminder-pinned-indicator'),
                   size: 16,
-                  color: AppColors.green,
+                  color: AppColors.greenText,
                 ),
               ],
               if (reminder.isImportant) ...[
@@ -476,7 +580,7 @@ class _ReminderCard extends StatelessWidget {
             key: Key('reminder-more-${reminder.id}'),
             tooltip: '更多操作',
             onPressed: isProcessing ? null : onMore,
-            icon: const Icon(Icons.more_horiz_rounded),
+            icon: const AppScaledIcon(Icons.more_horiz_rounded),
           ),
           onChanged: isProcessing
               ? null

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_choice.dart';
+import '../../core/widgets/app_tag.dart';
 import '../../models/weight_unit.dart';
 import 'providers/weight_unit_providers.dart';
 
@@ -76,8 +77,6 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
   @override
   Widget build(BuildContext context) {
     final weightUnitPreference = ref.watch(weightUnitPreferenceProvider);
-    final inAppReminders = ref.watch(inAppRemindersEnabledProvider);
-    final gentleMotion = ref.watch(gentleMotionEnabledProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -92,48 +91,11 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                   Icons.notifications_none_rounded,
                   key: Key('settings-reminder-icon'),
                 ),
-                onTap: () => _writePreference(
-                  () => ref
-                      .read(userPreferenceControllerProvider.notifier)
-                      .setInAppReminders(!inAppReminders),
-                ),
-                trailing: Switch(
-                  value: inAppReminders,
-                  onChanged: (value) => _writePreference(
-                    () => ref
-                        .read(userPreferenceControllerProvider.notifier)
-                        .setInAppReminders(value),
-                  ),
-                ),
+                trailing: const AppTag(label: '暂未开放'),
                 child: const _SettingsTextContent(
                   title: 'App 内提醒',
                   titleKey: Key('settings-reminder-title'),
-                  subtitle: '当前仅在 App 内展示，不发送系统通知',
-                ),
-              ),
-              const Divider(),
-              _SettingsRow(
-                leading: const Icon(
-                  Icons.animation_rounded,
-                  key: Key('settings-motion-icon'),
-                ),
-                onTap: () => _writePreference(
-                  () => ref
-                      .read(userPreferenceControllerProvider.notifier)
-                      .setGentleMotion(!gentleMotion),
-                ),
-                trailing: Switch(
-                  value: gentleMotion,
-                  onChanged: (value) => _writePreference(
-                    () => ref
-                        .read(userPreferenceControllerProvider.notifier)
-                        .setGentleMotion(value),
-                  ),
-                ),
-                child: const _SettingsTextContent(
-                  title: '轻柔动效',
-                  titleKey: Key('settings-motion-title'),
-                  subtitle: '保持转场克制、清晰',
+                  subtitle: '系统通知尚未开放，当前仅展示提醒列表',
                 ),
               ),
               const Divider(),
@@ -197,22 +159,23 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
               ),
               const Divider(),
               const ListTile(
+                key: Key('privacy-info-row'),
                 leading: Icon(Icons.privacy_tip_outlined),
                 title: Text('隐私政策与用户协议'),
-                trailing: Icon(Icons.chevron_right_rounded),
+                subtitle: Text('正式条款将在发布前提供'),
               ),
               const Divider(),
               const ListTile(
+                key: Key('about-info-row'),
                 leading: Icon(Icons.info_outline_rounded),
                 title: Text('关于万宠日记'),
-                subtitle: Text('本地数据模式 · 多端界面预览'),
-                trailing: Icon(Icons.chevron_right_rounded),
+                subtitle: Text('本地使用模式 · 当前版本信息'),
               ),
               const Divider(),
               const ListTile(
                 leading: Icon(
                   Icons.health_and_safety_outlined,
-                  color: AppColors.blue,
+                  color: AppColors.blueText,
                 ),
                 title: Text('内容免责声明'),
                 subtitle: Text('饲养攻略不替代专业诊疗'),
@@ -245,44 +208,40 @@ class _SettingsRow extends StatelessWidget {
     required this.leading,
     required this.child,
     this.trailing,
-    this.onTap,
   });
 
   final Widget leading;
   final Widget child;
   final Widget? trailing;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: IconTheme.merge(
-                data: const IconThemeData(size: 24),
-                child: leading,
-              ),
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 24,
+            height: 24,
+            child: IconTheme.merge(
+              data: const IconThemeData(size: 24),
+              child: leading,
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(child: child),
-            if (trailing != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              trailing!,
-            ],
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: child),
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            trailing!,
           ],
-        ),
+        ],
       ),
     );
+    return content;
   }
 }
 

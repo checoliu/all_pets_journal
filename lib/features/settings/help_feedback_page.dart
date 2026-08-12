@@ -20,6 +20,7 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
   final _formKey = GlobalKey<FormState>();
   final _feedbackController = TextEditingController();
   String _feedbackType = '使用建议';
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -32,17 +33,25 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
   }
 
   void _submit() {
-    if (!_formKey.currentState!.validate()) {
+    if (_isSubmitting || !_formKey.currentState!.validate()) {
       return;
     }
-
+    setState(() => _isSubmitting = true);
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('已完成本地反馈预览，内容未发送'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('已检查本地反馈内容，未发送'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  void _resetSubmissionLock() {
+    if (_isSubmitting) {
+      setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -123,8 +132,10 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                           label: '内容问题',
                         ),
                       ],
-                      onChanged: (value) =>
-                          setState(() => _feedbackType = value),
+                      onChanged: (value) => setState(() {
+                        _feedbackType = value;
+                        _isSubmitting = false;
+                      }),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextFormField(
@@ -132,6 +143,20 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                       controller: _feedbackController,
                       minLines: 4,
                       maxLines: 7,
+                      maxLength: 120,
+                      onChanged: (_) => _resetSubmissionLock(),
+                      buildCounter:
+                          (
+                            context, {
+                            required int currentLength,
+                            required bool isFocused,
+                            required int? maxLength,
+                          }) => Semantics(
+                            label: '还可以输入 ${maxLength! - currentLength} 个字',
+                            child: ExcludeSemantics(
+                              child: Text('$currentLength/$maxLength'),
+                            ),
+                          ),
                       decoration: const InputDecoration(
                         labelText: '反馈内容 *',
                         hintText: '请描述遇到的问题或你的建议',
@@ -149,7 +174,7 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                         Icon(
                           Icons.lock_outline_rounded,
                           size: 20,
-                          color: AppColors.green,
+                          color: AppColors.greenText,
                         ),
                         SizedBox(width: AppSpacing.sm),
                         Expanded(child: Text('当前反馈表单不会联网，也不会发送账号、设备或联系方式。')),
@@ -158,10 +183,10 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                     const SizedBox(height: AppSpacing.lg),
                     AppButton(
                       key: const Key('submit-feedback-button'),
-                      label: '预览提交反馈',
-                      icon: Icons.send_outlined,
+                      label: _isSubmitting ? '已检查本地内容' : '检查本地反馈内容',
+                      icon: Icons.fact_check_outlined,
                       expand: true,
-                      onPressed: _submit,
+                      onPressed: _isSubmitting ? null : _submit,
                     ),
                   ],
                 ),
@@ -195,7 +220,7 @@ class _HelpItem extends StatelessWidget {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppColors.greenSoft,
-            child: Icon(icon, size: 20, color: AppColors.green),
+            child: Icon(icon, size: 20, color: AppColors.greenText),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

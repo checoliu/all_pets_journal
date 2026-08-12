@@ -76,6 +76,9 @@ abstract final class AppTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.orangeText),
+      ),
       dividerTheme: const DividerThemeData(color: AppColors.outline, space: 1),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/widgets/app_scaled_icon.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
@@ -31,31 +32,38 @@ class AppShell extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: NavigationBar(
+                height: AppIconScale.navigationBarHeightOf(context),
                 selectedIndex: navigationShell.currentIndex,
                 onDestinationSelected: _selectBranch,
                 destinations: const [
                   NavigationDestination(
                     key: Key('nav-home'),
-                    icon: Icon(Icons.home_outlined),
-                    selectedIcon: Icon(Icons.home_rounded),
+                    icon: AppScaledIcon(
+                      Icons.home_outlined,
+                      key: Key('nav-home-icon'),
+                    ),
+                    selectedIcon: AppScaledIcon(
+                      Icons.home_rounded,
+                      key: Key('nav-home-selected-icon'),
+                    ),
                     label: '首页',
                   ),
                   NavigationDestination(
                     key: Key('nav-calendar'),
-                    icon: Icon(Icons.calendar_today_outlined),
-                    selectedIcon: Icon(Icons.calendar_month_rounded),
+                    icon: AppScaledIcon(Icons.calendar_today_outlined),
+                    selectedIcon: AppScaledIcon(Icons.calendar_month_rounded),
                     label: '日历',
                   ),
                   NavigationDestination(
                     key: Key('nav-guides'),
-                    icon: Icon(Icons.menu_book_outlined),
-                    selectedIcon: Icon(Icons.menu_book_rounded),
+                    icon: AppScaledIcon(Icons.menu_book_outlined),
+                    selectedIcon: AppScaledIcon(Icons.menu_book_rounded),
                     label: '攻略',
                   ),
                   NavigationDestination(
                     key: Key('nav-profile'),
-                    icon: Icon(Icons.person_outline_rounded),
-                    selectedIcon: Icon(Icons.person_rounded),
+                    icon: AppScaledIcon(Icons.person_outline_rounded),
+                    selectedIcon: AppScaledIcon(Icons.person_rounded),
                     label: '我的',
                   ),
                 ],

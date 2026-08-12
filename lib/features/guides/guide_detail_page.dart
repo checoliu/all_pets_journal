@@ -63,6 +63,7 @@ class GuideDetailPage extends ConsumerWidget {
                         label: '适用于${guide.species.label}',
                         color: AppColors.orangeSoft,
                       ),
+                      const AppTag(label: '本地示例内容'),
                       for (final tag in guide.tags) AppTag(label: tag),
                     ],
                   ),
@@ -81,13 +82,8 @@ class GuideDetailPage extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.lg),
                   const Divider(),
                   const SizedBox(height: AppSpacing.lg),
-                  for (final paragraph in guide.content.split('\n\n')) ...[
-                    Text(
-                      paragraph,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
+                  _GuideContent(content: guide.content),
+                  const SizedBox(height: AppSpacing.md),
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: const BoxDecoration(
@@ -97,7 +93,10 @@ class GuideDetailPage extends ConsumerWidget {
                     child: const Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.info_outline_rounded, color: AppColors.blue),
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: AppColors.blueText,
+                        ),
                         SizedBox(width: AppSpacing.sm),
                         Expanded(child: Text('本攻略用于日常饲养记录，不替代专业兽医的诊断与治疗建议。')),
                       ],
@@ -105,8 +104,8 @@ class GuideDetailPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Text(
-                    '内容来源：${guide.source}\n'
-                    '更新于 ${guide.updatedAt.year}.${guide.updatedAt.month.toString().padLeft(2, '0')}.${guide.updatedAt.day.toString().padLeft(2, '0')}',
+                    '内容状态：本地示例，用于体验物种筛选与阅读流程；尚未进入正式内容审核与发布。',
+                    key: const Key('guide-demo-status'),
                     style: Theme.of(
                       context,
                     ).textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
@@ -123,6 +122,96 @@ class GuideDetailPage extends ConsumerWidget {
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _GuideContent extends StatelessWidget {
+  const _GuideContent({required this.content});
+
+  final String content;
+
+  @override
+  Widget build(BuildContext context) {
+    final blocks = content
+        .split('\n\n')
+        .map((block) => block.trim())
+        .where((block) => block.isNotEmpty);
+    return Column(
+      key: const Key('guide-structured-content'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final block in blocks) ...[
+          if (block.startsWith('## '))
+            Text(
+              block.substring(3),
+              style: Theme.of(context).textTheme.titleLarge,
+            )
+          else if (_isList(block))
+            _GuideList(lines: block.split('\n'))
+          else
+            Text(
+              block,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(height: 1.65),
+            ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+      ],
+    );
+  }
+
+  static bool _isList(String block) {
+    final lines = block.split('\n');
+    return lines.every(
+      (line) => line.startsWith('- ') || RegExp(r'^\d+\. ').hasMatch(line),
+    );
+  }
+}
+
+class _GuideList extends StatelessWidget {
+  const _GuideList({required this.lines});
+
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.orangeSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    line.startsWith('- ') ? '•' : line.split('.').first,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    line.replaceFirst(RegExp(r'^(?:- |\d+\. )'), ''),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyLarge?.copyWith(height: 1.55),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
