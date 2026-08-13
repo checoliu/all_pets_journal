@@ -251,9 +251,9 @@ Calendar Day 至少表达完整日期、是否选中、事件数量和 button se
 
 ## 17. Web Persistence P0 Isolation
 
-当前 Web `sharedIndexedDb` 刷新丢数据被定义为 `SEPARATE_BLOCKER`，不属于 D1b。任何 D1b 修改不得顺手调整 Drift、Web executor、WASM、worker 或持久化 Schema。
+WEB-P0 已完成隔离调查，当前状态为 `KNOWN_UPSTREAM_BLOCKER`，严重程度为 `RELEASE_BLOCKER_FOR_WEB_PERSISTENCE`。完整版本证据、根因、复现契约、禁止 workaround、D2 验收边界和未发布的 upstream issue 草案见 [`WEB_PERSISTENCE_BLOCKER.md`](WEB_PERSISTENCE_BLOCKER.md)。
 
-后续必须建立独立 **Web Persistence Investigation**，单独定义：复现环境、实际 storage implementation、稳定数据库名、刷新/重开验收、并发风险、失败诊断、最小修复和停止条件。在该调查完成前，不得宣称 Web 持久化已可靠。
+该 blocker 不再阻止 D2、原生持久化、UI 或非 Web 业务开发；但在官方或 upstream 认可的修复通过真实浏览器 transaction → immediate reload 回归前，不得宣称 Web reload durability 或 Web 本地持久化已达到生产可用。任何后续任务不得顺手调整 Drift、Web executor、WASM、Worker、持久化 Schema，或以业务层假写掩盖该问题。
 
 ## 18. D1b Acceptance Contract
 
