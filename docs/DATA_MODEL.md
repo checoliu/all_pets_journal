@@ -95,6 +95,8 @@ erDiagram
 - `photo`
 - `custom`
 
+> `photo` 属于后续图片 / 云端内容模型，不进入本地 D2 Schema v2 的 persisted `PetRecordType`。D2 没有附件实体、图片路径、URL 或 BLOB；未来图片阶段需先更新 Ontology 并设计独立 migration，不能在 v2 保存没有附件事实的 `photo` 记录。
+
 物种专属类型采用 `物种代码.类型代码`，例如：
 
 - `dog.walk`
@@ -418,6 +420,8 @@ erDiagram
 
 ### 8.2 `reminder_occurrences`
 
+> 本地 D2 Schema v2 不新增 `reminder_occurrences`；Reminder 是规则，具体执行实例直接由 `CareTask` 承载。该表保留为后续云端、通知和复杂发生项模型，不能写成 D2 已实现。
+
 `reminder_occurrences` 表示某次具体待办和完成历史。
 
 | 字段 | 类型建议 | 必填 | 说明 |
@@ -726,7 +730,7 @@ erDiagram
 
 ### 15.5 `CareCompletion` / `care_completions`
 
-`CareCompletion` 是不可静默覆盖的完成证据。一次任务在纠错场景下可存在多个版本，但必须保留撤销或修订链。
+`CareCompletion` 是不可静默覆盖的完成证据。面向未来云端的纠错场景可以通过显式修订链保存多个版本；本地 D2 Schema v2 收敛为每个 `CareTask` 最多一条 Completion、每个非空 `linked_record_id` 最多被一条 Completion 引用，纠错、撤销和 `supersedes_completion_id` 不进入 v2。本地执行人使用保存在 metadata 的 `localActorId`，不冒充 User 或 Caregiver 主键。
 
 | 字段 | 说明 |
 | --- | --- |

@@ -17,10 +17,10 @@
 | `Pet` | 一个宠物个体、群体、笼舍或鱼缸管理单元 | 属于一种 `Species`，可关联 `Breed`、记录、提醒与照护数据 |
 | `Species` | 猫、狗、鸟类、水族、爬宠、小宠或其他大类 | 驱动字段、快捷记录、提醒候选与攻略过滤，不直接生成医疗判断 |
 | `Breed` | 某物种下的审核白名单选项或当前宠物的自定义名称 | 常用名优先；法律状态与专业能力不能由自定义名称推导 |
-| `PetRecord` | 某宠物在特定发生时间的事实记录 | 可来自用户添加或照护完成；当前通用记录仍为内存状态 |
-| `Reminder` | 用户针对某宠物表达的计划意图 | 包含时间、重复规则、重要、置顶与完成状态；不同于实际完成 |
-| `CareTask` | 由计划或演示规则形成的可执行照护事项 | 可完成、跳过、逾期或取消；与 `Reminder`、`CareCompletion`、`PetRecord` 可关联 |
-| `CareCompletion` | 一次真实完成动作的证据 | 必须记录任务、宠物、执行人和完成时间，可关联记录 |
+| `PetRecord` | 以 `recordId` 标识、属于且只属于一只宠物的已发生事实 | `occurredAt` 不等于录入时间；可来自用户添加或照护完成；当前通用记录仍为内存状态 |
+| `Reminder` | 以 `reminderId` 标识、属于且只属于一只宠物的计划意图 | 包含计划时间、重复规则、启停、重要和置顶；执行完成属于 `CareTask` / `CareCompletion`，不属于规则本身 |
+| `CareTask` | 以 `taskId` 标识的单次可执行照护实例 | 持久化状态为待完成、完成、跳过或取消；逾期由时间派生；与 `Reminder`、`CareCompletion`、`PetRecord` 可关联 |
+| `CareCompletion` | 以 `completionId` 标识的一次真实完成证据 | D2 中每个任务最多一条、每条记录最多关联一条 Completion；必须记录任务、宠物、`localActorId` 和完成时间 |
 | `Guide` | 按物种过滤的图文内容条目 | 内容状态决定能否声称经过审核或正式发布 |
 
 计划不等于事实，提醒不等于完成，完成也不能自动伪造未经配置的健康事实。
@@ -100,10 +100,10 @@
 - `repeatRule`
 - `importance`
 - `pinned`
-- `completed`
+- `enabled`
 - `persistenceState`
 
-当前 Dart 模型用 `dueAt` 承载上述 `scheduledAt` 语义，用 `scheduleLabel` 显示重复信息，并以 `isImportant`、`isPinned`、`isCompleted` 表达三个布尔状态。`scheduleLabel` 目前只是展示标签，不是完整的结构化 `repeatRule`；D1b 不得把它描述成已经具备完整重复调度能力，也不得借 UI 任务扩展为 D2 数据实现。
+当前 Dart 模型用 `dueAt` 承载上述 `scheduledAt` 语义，用 `scheduleLabel` 显示重复信息，并以 `isImportant`、`isPinned`、`isEnabled` 表达规则状态。当前 `isCompleted` / `completedAt` 仍是 D1 演示 UI 状态，不是 D2 Reminder 持久化契约；D2 实现必须把执行完成收敛到对应 `CareTask` / `CareCompletion`。`scheduleLabel` 目前只是展示标签，不是完整的结构化 `repeatRule`。
 
 提醒时间是用户意图的一部分。任何默认时间必须满足以下其一：
 
@@ -276,3 +276,9 @@ WEB-P0 已完成隔离调查，当前状态为 `KNOWN_UPSTREAM_BLOCKER`，严重
 - 0 Drift Schema change；
 - 0 dependency change；
 - Git diff scope audit 与 Human Review 完成。
+
+## 19. D2 Persistence Contract Gate
+
+D2.1 已把 `PetRecord`、`Reminder`、`CareTask`、`CareCompletion` 的 identity、ownership、生命周期、稳定 enum、四表 Schema、原子完成事务、`localActorId`、删除、v1 → v2 migration 和验收边界集中定义在 [`D2_PERSISTENCE_CONTRACT.md`](D2_PERSISTENCE_CONTRACT.md)。D2 v2 不持久化 `photo` RecordType；当前 Demo 中暴露的“照片”选项必须等待后续图片 capability 和独立 migration。
+
+在该契约通过 Human Review 并进入实现前，四个对象仍保持 3.1 节记录的 `IN_MEMORY` / `STATIC_DEMO` 状态；文档设计不得被描述为已经持久化。WEB-P0 不阻止 D2 Native 实现，但 Web immediate reload durability 继续为 `BLOCKED_BY_WEB_P0`。
