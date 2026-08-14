@@ -51,7 +51,7 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
-      ...seededPersistenceOverrides(),
+      ...seededPersistenceOverrides(includeCare: false),
       careClockProvider.overrideWithValue(() => _fixedNow),
       careTaskRepositoryProvider.overrideWithValue(
         InMemoryCareTaskRepository(tasks),

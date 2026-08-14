@@ -14,9 +14,11 @@ import 'bootstrap/app_bootstrap_controller.dart';
 import 'database_backup_service.dart';
 import 'database_constants.dart';
 import 'id_generator.dart';
+import 'local_actor_identity_service.dart';
 import 'mappers/pet_row_mapper.dart';
 import 'mappers/user_preference_row_mapper.dart';
 import 'repositories/app_metadata_repository.dart';
+import '../../features/pets/services/pet_lifecycle_service.dart';
 import 'web_database_storage_diagnostics.dart';
 
 export 'bootstrap/app_bootstrap_controller.dart' show appBootstrapProvider;
@@ -64,6 +66,19 @@ final userPreferenceRepositoryProvider = Provider<UserPreferenceRepository>((
 
 final appMetadataRepositoryProvider = Provider<AppMetadataRepository>((ref) {
   return AppMetadataRepository(ref.watch(appDatabaseProvider));
+});
+
+final localActorIdentityServiceProvider = Provider<LocalActorIdentityService>((
+  ref,
+) {
+  return LocalActorIdentityService(ref.watch(appMetadataRepositoryProvider));
+});
+
+final petLifecycleServiceProvider = Provider<PetLifecycleService>((ref) {
+  return PetLifecycleService(
+    ref.watch(appDatabaseProvider),
+    ref.watch(localActorIdentityServiceProvider),
+  );
 });
 
 final firstLaunchCompletionWriterProvider = Provider<Future<void> Function()>((
@@ -177,18 +192,8 @@ class PetMutationController extends AsyncNotifier<void> {
     state = const AsyncLoading();
     try {
       await ref
-          .read(petRepositoryProvider)
-          .deletePet(operationId: operationId, id: id);
-      final pets = await ref.read(petRepositoryProvider).getAllPets();
-      final preferences = await ref
-          .read(userPreferenceRepositoryProvider)
-          .getPreferences();
-      if (preferences.currentPetId == id ||
-          !pets.any((pet) => pet.id == preferences.currentPetId)) {
-        await ref
-            .read(userPreferenceRepositoryProvider)
-            .updateCurrentPetId(pets.isEmpty ? null : pets.first.id);
-      }
+          .read(petLifecycleServiceProvider)
+          .deletePet(petId: id, operationId: operationId);
       state = const AsyncData(null);
       await ref.read(appBootstrapProvider.notifier).refreshAfterDataChange();
     } on Object catch (error, stackTrace) {

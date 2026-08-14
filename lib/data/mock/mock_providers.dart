@@ -32,18 +32,20 @@ final petEditClockProvider = Provider<DateTime Function()>((ref) {
   return () => DateTime.now().toLocal();
 });
 
+/// 仅由测试或显式示例投影覆盖；生产运行时为空。
+final demoRecordProjectionProvider = Provider<List<PetRecord>>(
+  (ref) => const [],
+);
+
 final currentPetRecordsProvider = Provider<List<PetRecord>>((ref) {
   final petId = ref.watch(currentPetIdProvider);
   if (petId == null) {
     return const <PetRecord>[];
   }
-  final generatedRecords = ref.watch(
-    careLoopProvider.select((state) => state.generatedRecords),
-  );
   final localRecords = ref.watch(recordListProvider);
+  final demoRecords = ref.watch(demoRecordProjectionProvider);
   final records = [
-    ...mockRecords,
-    ...generatedRecords,
+    ...demoRecords,
     ...localRecords,
   ].where((record) => record.petId == petId).toList();
   records.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));

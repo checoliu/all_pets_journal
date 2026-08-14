@@ -1,76 +1,127 @@
-enum ReminderStatus { pending, completed, skipped, cancelled }
+import 'care_task.dart';
+
+enum ReminderType {
+  vaccine,
+  deworming,
+  checkup,
+  bathing,
+  medication,
+  nailTrim,
+  waterChange,
+  enclosureCleaning,
+  feeding,
+  drinking,
+  walk,
+  waterQuality,
+  lightingCheck,
+  custom,
+}
+
+extension ReminderTypeX on ReminderType {
+  String get persistenceCode => switch (this) {
+    ReminderType.vaccine => 'vaccine',
+    ReminderType.deworming => 'deworming',
+    ReminderType.checkup => 'checkup',
+    ReminderType.bathing => 'bathing',
+    ReminderType.medication => 'medication',
+    ReminderType.nailTrim => 'nail_trim',
+    ReminderType.waterChange => 'water_change',
+    ReminderType.enclosureCleaning => 'enclosure_cleaning',
+    ReminderType.feeding => 'feeding',
+    ReminderType.drinking => 'drinking',
+    ReminderType.walk => 'walk',
+    ReminderType.waterQuality => 'water_quality',
+    ReminderType.lightingCheck => 'lighting_check',
+    ReminderType.custom => 'custom',
+  };
+
+  static ReminderType fromPersistenceCode(String code) {
+    for (final value in ReminderType.values) {
+      if (value.persistenceCode == code) {
+        return value;
+      }
+    }
+    throw FormatException('未知的提醒类型代码：$code');
+  }
+}
 
 class PetReminder {
-  const PetReminder({
+  PetReminder({
     required this.id,
     required this.petId,
-    required this.type,
+    ReminderType? reminderType,
+    String? type,
     required this.title,
-    required this.dueAt,
-    required this.scheduleLabel,
+    DateTime? scheduledAt,
+    DateTime? dueAt,
+    CareRepeatRule? repeatRule,
+    String? scheduleLabel,
     this.isEnabled = true,
     this.isPinned = false,
     this.isImportant = false,
-    this.isCompleted = false,
-    this.completedAt,
-  });
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    this.deletedAt,
+  }) : reminderType =
+           reminderType ??
+           ReminderType.values.cast<ReminderType?>().firstWhere(
+             (value) => value?.persistenceCode == type,
+             orElse: () => ReminderType.custom,
+           )!,
+       scheduledAt = (scheduledAt ?? dueAt!).toLocal(),
+       repeatRule = repeatRule ?? _repeatRuleFromLegacyLabel(scheduleLabel),
+       createdAt = (createdAt ?? scheduledAt ?? dueAt!).toLocal(),
+       updatedAt = (updatedAt ?? createdAt ?? scheduledAt ?? dueAt!).toLocal();
 
   final String id;
   final String petId;
-  final String type;
+  final ReminderType reminderType;
   final String title;
-  final DateTime dueAt;
-  final String scheduleLabel;
+  final DateTime scheduledAt;
+  final CareRepeatRule repeatRule;
   final bool isEnabled;
   final bool isPinned;
   final bool isImportant;
-  final bool isCompleted;
-  final DateTime? completedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  String get type => reminderType.persistenceCode;
+  DateTime get dueAt => scheduledAt;
+  String get scheduleLabel => repeatRule.label;
 
   PetReminder copyWith({
-    String? id,
-    String? petId,
-    String? type,
     String? title,
+    DateTime? scheduledAt,
     DateTime? dueAt,
-    String? scheduleLabel,
+    CareRepeatRule? repeatRule,
     bool? isEnabled,
     bool? isPinned,
     bool? isImportant,
-    bool? isCompleted,
-    DateTime? completedAt,
-    bool clearCompletedAt = false,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
   }) {
     return PetReminder(
-      id: id ?? this.id,
-      petId: petId ?? this.petId,
-      type: type ?? this.type,
+      id: id,
+      petId: petId,
+      reminderType: reminderType,
       title: title ?? this.title,
-      dueAt: dueAt ?? this.dueAt,
-      scheduleLabel: scheduleLabel ?? this.scheduleLabel,
+      scheduledAt: scheduledAt ?? dueAt ?? this.scheduledAt,
+      repeatRule: repeatRule ?? this.repeatRule,
       isEnabled: isEnabled ?? this.isEnabled,
       isPinned: isPinned ?? this.isPinned,
       isImportant: isImportant ?? this.isImportant,
-      isCompleted: isCompleted ?? this.isCompleted,
-      completedAt: clearCompletedAt ? null : completedAt ?? this.completedAt,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
     );
   }
 }
 
-class ReminderOccurrence {
-  const ReminderOccurrence({
-    required this.id,
-    required this.reminderId,
-    required this.petId,
-    required this.dueAt,
-    required this.status,
-    this.completedAt,
-  });
-
-  final String id;
-  final String reminderId;
-  final String petId;
-  final DateTime dueAt;
-  final ReminderStatus status;
-  final DateTime? completedAt;
+CareRepeatRule _repeatRuleFromLegacyLabel(String? label) {
+  if (label == '每天') return const CareRepeatRule.daily();
+  final days = RegExp(r'^\u6bcf (\d+) \u5929$').firstMatch(label ?? '');
+  if (days != null) return CareRepeatRule.everyNDays(int.parse(days.group(1)!));
+  if (label == '每周') return CareRepeatRule.weekly({DateTime.monday});
+  return const CareRepeatRule.once();
 }

@@ -2,6 +2,14 @@ enum WeightUnit { kg, g }
 
 extension WeightUnitX on WeightUnit {
   String get label => name;
+
+  String get code => name;
+
+  static WeightUnit fromCode(String code) => switch (code) {
+    'kg' => WeightUnit.kg,
+    'g' => WeightUnit.g,
+    _ => throw FormatException('未知的重量单位代码：$code'),
+  };
 }
 
 enum WeightUnitPreference { byPet, kg, g }

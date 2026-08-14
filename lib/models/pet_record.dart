@@ -22,7 +22,6 @@ enum PetRecordType {
   shed,
   lightingCheck,
   activity,
-  photo,
   custom,
 }
 
@@ -49,13 +48,46 @@ extension PetRecordTypeX on PetRecordType {
     PetRecordType.shed => '蜕皮',
     PetRecordType.lightingCheck => '灯具检查',
     PetRecordType.activity => '活动情况',
-    PetRecordType.photo => '照片',
     PetRecordType.custom => '自定义',
   };
+
+  String get persistenceCode => switch (this) {
+    PetRecordType.dailyNote => 'daily_note',
+    PetRecordType.feeding => 'feeding',
+    PetRecordType.drinking => 'drinking',
+    PetRecordType.elimination => 'elimination',
+    PetRecordType.weight => 'weight',
+    PetRecordType.health => 'health',
+    PetRecordType.vaccine => 'vaccine',
+    PetRecordType.deworming => 'deworming',
+    PetRecordType.medication => 'medication',
+    PetRecordType.walk => 'walk',
+    PetRecordType.cageCleaning => 'cage_cleaning',
+    PetRecordType.molt => 'molt',
+    PetRecordType.waterTemperature => 'water_temperature',
+    PetRecordType.waterChange => 'water_change',
+    PetRecordType.waterQuality => 'water_quality',
+    PetRecordType.aquariumCleaning => 'aquarium_cleaning',
+    PetRecordType.temperature => 'temperature',
+    PetRecordType.humidity => 'humidity',
+    PetRecordType.shed => 'shed',
+    PetRecordType.lightingCheck => 'lighting_check',
+    PetRecordType.activity => 'activity',
+    PetRecordType.custom => 'custom',
+  };
+
+  static PetRecordType fromPersistenceCode(String code) {
+    for (final value in PetRecordType.values) {
+      if (value.persistenceCode == code) {
+        return value;
+      }
+    }
+    throw FormatException('未知的记录类型代码：$code');
+  }
 }
 
 class PetRecord {
-  const PetRecord({
+  PetRecord({
     required this.id,
     required this.petId,
     required this.type,
@@ -66,8 +98,11 @@ class PetRecord {
     this.valueLabel,
     this.weightValue,
     this.weightUnit,
-    this.photoIds = const [],
-  });
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    this.deletedAt,
+  }) : createdAt = (createdAt ?? occurredAt).toLocal(),
+       updatedAt = (updatedAt ?? createdAt ?? occurredAt).toLocal();
 
   final String id;
   final String petId;
@@ -79,7 +114,9 @@ class PetRecord {
   final double? weightValue;
   final WeightUnit? weightUnit;
   final DateTime occurredAt;
-  final List<String> photoIds;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
 
   String get displayTypeLabel {
     final customName = customTypeName?.trim();
@@ -89,5 +126,34 @@ class PetRecord {
       return customName;
     }
     return type.label;
+  }
+
+  PetRecord copyWith({
+    PetRecordType? type,
+    String? title,
+    String? content,
+    String? customTypeName,
+    String? valueLabel,
+    double? weightValue,
+    WeightUnit? weightUnit,
+    DateTime? occurredAt,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
+  }) {
+    return PetRecord(
+      id: id,
+      petId: petId,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      customTypeName: customTypeName ?? this.customTypeName,
+      valueLabel: valueLabel ?? this.valueLabel,
+      weightValue: weightValue ?? this.weightValue,
+      weightUnit: weightUnit ?? this.weightUnit,
+      occurredAt: occurredAt ?? this.occurredAt,
+      createdAt: createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
   }
 }

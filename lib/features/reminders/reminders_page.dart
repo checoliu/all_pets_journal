@@ -14,6 +14,8 @@ import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet_reminder.dart';
+import '../../models/care_task.dart';
+import '../care/providers/care_providers.dart';
 import 'providers/reminder_providers.dart';
 
 class RemindersPage extends ConsumerStatefulWidget {
@@ -25,13 +27,22 @@ class RemindersPage extends ConsumerStatefulWidget {
 
 class _RemindersPageState extends ConsumerState<RemindersPage> {
   final Set<String> _processingReminderIds = {};
+  final Set<String> _sessionCompletedReminderIds = {};
   bool _isNewReminderOpen = false;
 
   @override
   Widget build(BuildContext context) {
     final pet = ref.watch(currentPetProvider);
     final reminders = ref.watch(currentPetRemindersProvider);
-    final completedCount = reminders.where((item) => item.isCompleted).length;
+    final tasks = ref.watch(careLoopProvider).tasks;
+    bool isCompleted(PetReminder reminder) =>
+        tasks.any(
+          (task) =>
+              task.sourceReminderId == reminder.id &&
+              task.status == CareTaskStatus.completed,
+        ) ||
+        _sessionCompletedReminderIds.contains(reminder.id);
+    final completedCount = reminders.where(isCompleted).length;
     if (pet == null) {
       return const Scaffold(
         key: Key('reminders-page'),
@@ -57,7 +68,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
             const SizedBox(height: AppSpacing.sm),
             const DemoDataNotice(
               key: Key('reminder-demo-data-notice'),
-              message: '当前提醒仅在本次使用期间保留，不会发送系统通知；重新启动后会恢复为演示内容。',
+              message: '提醒和照护结果保存在当前设备；目前不会发送系统通知。',
             ),
             const SizedBox(height: AppSpacing.lg),
             Wrap(
@@ -82,6 +93,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
               for (final reminder in reminders) ...[
                 _ReminderCard(
                   reminder: reminder,
+                  isCompleted: isCompleted(reminder),
                   isProcessing: _processingReminderIds.contains(reminder.id),
                   onCompletedChanged: (value) => _setCompleted(reminder, value),
                   onMore: () => _showReminderActions(reminder),
@@ -109,16 +121,36 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
       return;
     }
     setState(() => _processingReminderIds.add(reminder.id));
-    final saved = ref
-        .read(reminderListProvider.notifier)
-        .setCompleted(id: reminder.id, completed: completed);
+    var saved = false;
+    if (completed) {
+      final task = ref
+          .read(careLoopProvider)
+          .tasks
+          .where(
+            (item) =>
+                item.sourceReminderId == reminder.id &&
+                (item.status == CareTaskStatus.pending ||
+                    item.status == CareTaskStatus.overdue),
+          )
+          .firstOrNull;
+      if (task != null) {
+        final result = await ref
+            .read(careLoopProvider.notifier)
+            .completeTaskPersisted(taskId: task.id);
+        saved = result.isSuccess;
+      }
+      if (saved && mounted) {
+        _sessionCompletedReminderIds.add(reminder.id);
+      }
+    }
+    if (saved && mounted) setState(() {});
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) {
       return;
     }
     setState(() => _processingReminderIds.remove(reminder.id));
     if (!saved) {
-      _showError('无法更新提醒完成状态，请重试');
+      _showError(completed ? '无法完成对应照护任务，请重试' : '已完成的照护事实不能直接撤销');
     }
   }
 
@@ -158,14 +190,14 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     }
     switch (action) {
       case 'pin':
-        if (!ref
+        if (!await ref
             .read(reminderListProvider.notifier)
             .togglePinned(reminder.id)) {
           _showError('无法更新置顶状态，请重试');
         }
         break;
       case 'important':
-        if (!ref
+        if (!await ref
             .read(reminderListProvider.notifier)
             .toggleImportant(reminder.id)) {
           _showError('无法更新重要状态，请重试');
@@ -225,7 +257,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     if (!mounted || confirmed != true) {
       return;
     }
-    if (!ref.read(reminderListProvider.notifier).delete(reminder.id)) {
+    if (!await ref.read(reminderListProvider.notifier).delete(reminder.id)) {
       _showError('删除失败，请重试');
     }
   }
@@ -514,19 +546,21 @@ String _reminderDateTimeLabel(DateTime value) =>
 class _ReminderCard extends StatelessWidget {
   const _ReminderCard({
     required this.reminder,
+    required this.isCompleted,
     required this.isProcessing,
     required this.onCompletedChanged,
     required this.onMore,
   });
 
   final PetReminder reminder;
+  final bool isCompleted;
   final bool isProcessing;
   final ValueChanged<bool> onCompletedChanged;
   final VoidCallback onMore;
 
   @override
   Widget build(BuildContext context) {
-    final completed = reminder.isCompleted;
+    final completed = isCompleted;
     return AnimatedOpacity(
       key: Key('reminder-card-${reminder.id}'),
       duration: const Duration(milliseconds: 180),

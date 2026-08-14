@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/pet_record.dart';
 import '../../../models/weight_unit.dart';
-import '../data/in_memory_record_repository.dart';
+import '../../../core/persistence/mappers/pet_record_row_mapper.dart';
+import '../../../core/persistence/persistence_providers.dart';
+import '../data/drift_record_repository.dart';
 import '../data/record_repository.dart';
 
 final recordClockProvider = Provider<DateTime Function()>((ref) {
@@ -43,7 +47,10 @@ final recordTimePickerProvider = Provider<RecordTimePicker>((ref) {
 });
 
 final recordRepositoryProvider = Provider<RecordRepository>((ref) {
-  return InMemoryRecordRepository();
+  return DriftRecordRepository(
+    ref.watch(appDatabaseProvider),
+    const PetRecordRowMapper(),
+  );
 });
 
 class RecordListNotifier extends Notifier<List<PetRecord>> {
@@ -52,10 +59,16 @@ class RecordListNotifier extends Notifier<List<PetRecord>> {
   @override
   List<PetRecord> build() {
     _repository = ref.watch(recordRepositoryProvider);
+    if (_repository case final PersistedRecordRepository persisted) {
+      final subscription = persisted.watchAll().listen((records) {
+        state = records;
+      });
+      ref.onDispose(subscription.cancel);
+    }
     return _snapshot();
   }
 
-  PetRecord? create({
+  Future<PetRecord?> create({
     required String operationId,
     required String petId,
     required PetRecordType type,
@@ -65,7 +78,7 @@ class RecordListNotifier extends Notifier<List<PetRecord>> {
     String? customTypeName,
     double? weightValue,
     WeightUnit? weightUnit,
-  }) {
+  }) async {
     final cleanOperationId = operationId.trim();
     final cleanTitle = title.trim();
     if (cleanOperationId.isEmpty || cleanTitle.isEmpty) {
@@ -83,7 +96,9 @@ class RecordListNotifier extends Notifier<List<PetRecord>> {
       return null;
     }
     final id = 'record-local-$cleanOperationId';
-    final existing = _repository.getById(id);
+    final existing = _repository is PersistedRecordRepository
+        ? await (_repository as PersistedRecordRepository).fetchById(id)
+        : _repository.getById(id);
     if (existing != null) {
       return existing;
     }
@@ -101,9 +116,12 @@ class RecordListNotifier extends Notifier<List<PetRecord>> {
       weightValue: type == PetRecordType.weight ? weightValue : null,
       weightUnit: type == PetRecordType.weight ? weightUnit : null,
     );
-    if (!_repository.addIfAbsent(record)) {
-      return _repository.getById(id);
+    if (_repository case final PersistedRecordRepository persisted) {
+      final created = await persisted.create(record);
+      state = _snapshot();
+      return created;
     }
+    if (!_repository.addIfAbsent(record)) return _repository.getById(id);
     state = _snapshot();
     return record;
   }

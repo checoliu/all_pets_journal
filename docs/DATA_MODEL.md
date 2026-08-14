@@ -15,6 +15,8 @@
 
 本文为逻辑模型，不绑定 PostgreSQL、MySQL、SQLite 或具体云服务。服务端实现应根据最终技术栈补充物理字段类型、分区、约束和迁移脚本。
 
+Flutter App D2 已实现该逻辑模型的本地子集：Schema v2 仅新增 `pet_records`、`reminders`、`care_tasks`、`care_completions`，使用 additive v1 → v2 migration，不包含图片、账号、家庭、云同步或 `ReminderOccurrence` 独立表。本地物理约束以 [`D2_PERSISTENCE_CONTRACT.md`](D2_PERSISTENCE_CONTRACT.md) 为准。
+
 ## 2. 总体关系
 
 ```mermaid

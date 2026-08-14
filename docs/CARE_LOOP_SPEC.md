@@ -21,6 +21,8 @@
 
 计划、发生项、任务、完成和记录不得合并成一条不可区分的数据。
 
+D2 本地实现已将 `PetReminder`、`CareTask`、`CareCompletion` 和 `PetRecord` 写入 Drift Schema v2。本地 MVP 不单独建立 `ReminderOccurrence` 表，每个可执行 occurrence 直接由唯一 `(sourceReminderId, scheduledAt)` 的 `CareTask` 承载；更复杂的发生项模型仍属于后续云端能力。
+
 ## 3. 闭环流程
 
 ```mermaid

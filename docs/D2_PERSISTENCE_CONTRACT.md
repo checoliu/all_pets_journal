@@ -2,14 +2,14 @@
 
 | 文档字段 | 值 |
 | --- | --- |
-| 状态 | D2.1 设计 Gate，尚未实施 |
+| 状态 | D2.2 已实施并通过 Native / SQLite 自动验证；待 Human Review |
 | 范围 | `PetRecord`、`Reminder`、`CareTask`、`CareCompletion` |
-| 当前 Schema | v1 |
-| 目标 Schema | v2 |
+| 当前 Schema | v2 |
+| 迁移路径 | v1 → v2 additive |
 
 ## 1. 目的与优先级
 
-本文件定义 Flutter App D2 本地 SQLite / Drift 实现必须遵守的领域、Schema、事务、迁移和验收边界。它把当前 UI 演示模型收敛为可持久化契约，不表示表、Repository 或迁移已经存在。
+本文件定义 Flutter App D2 本地 SQLite / Drift 实现必须遵守的领域、Schema、事务、迁移和验收边界，并记录 D2.2 已落地的实现状态。
 
 适用优先级：当前 D2 任务要求 → `APP_ONTOLOGY.md` → 本文件 → `CARE_LOOP_SPEC.md` → 面向未来云端的 `DATA_MODEL.md`。后两份文档包含更宽的长期模型；本地 Schema v2 只实现本文明确列出的内容。
 
@@ -51,7 +51,7 @@ D2 只覆盖四个实体，不包括图片附件、提醒发生项、Household�
 - `customTypeName` 仅在 `recordType = custom` 时存在，去除首尾空格后长度 1–20。
 - `recordType = weight` 时，`weightValue > 0` 且 `weightUnit` 为 `kg` 或 `g`；其他类型不写重量列。
 - `valueLabel` 保存当前 App 已使用、尚无独立结构列的简短观察值（例如水温或水质摘要），去除首尾空格后最大 100 字符；它不是 enum，也不能作为重量计算的事实源。重量展示优先从 `weightValue + weightUnit` 派生。
-- 当前 Dart enum 和添加记录选项仍暴露 `photo`，但演示种子中没有 `PetRecordType.photo` 记录实例。D2 实现需将它从 v2 持久化 mapper 和可保存选项中移除；这只是现有 Demo 到未来图片阶段的映射事项，不构成 v1 → v2 数据迁移，也不能据此保留不可完成的 database code。
+- Dart persisted enum 和 v2 mapper 已移除 `photo`；图片入口保持明确不可用，等待后续独立 capability 和 migration。
 
 ### 3.2 `Reminder`
 
@@ -73,7 +73,7 @@ D2 只覆盖四个实体，不包括图片附件、提醒发生项、Household�
 
 - Reminder 独立存在、必须绑定 Pet、可以重复、有 `scheduledAt`、结构化 repeat rule 和 enabled 状态。
 - Reminder 本身没有 completion state。执行结果属于 `CareTask` / `CareCompletion`。
-- 当前模型的 `isCompleted` / `completedAt` 是 D1 演示 UI 状态，不进入 v2 Reminder 表；D2 实现时提醒勾选必须解析为对应 CareTask 的完成动作，不能继续把规则本身当作完成证据。
+- `isCompleted` / `completedAt` 已从 Reminder 模型与 v2 表排除；提醒勾选解析为对应 CareTask 的完成动作，第二次请求幂等且不提供假撤销。
 - 单次 Reminder 对应的任务处理后停用；重复 Reminder 在任务完成或跳过事务中推进下一 `scheduledAt`。
 - 创建一个启用的 Reminder 时，必须在同一个事务中创建其首个 CareTask；不能出现规则已保存但没有可执行任务。
 - 编辑计划时间或重复规则时，保留历史 Task / Completion，取消尚未解决的旧 Task，并在同一事务中生成唯一替代 Task；停用或软删除时取消未来 pending Task。
@@ -469,7 +469,7 @@ D2 不建设全文搜索、复杂统计、服务端分页或图片查询。
 
 ## 15. v1 → v2 Migration plan
 
-当前 `appDatabaseSchemaVersion = 1`；D2 实现目标为 2。
+当前 `appDatabaseSchemaVersion = 2`；从 v1 的迁移为只新增表、约束与索引的 additive migration。
 
 迁移是 additive：
 
@@ -481,7 +481,7 @@ D2 不建设全文搜索、复杂统计、服务端分页或图片查询。
 6. `DatabaseResetService` 在 D2 实现时按 Completion → Task → Reminder → Record → Preference → Pet 顺序清除本地数据，并删除 `local_actor_id`；继续保留其他既有 metadata 语义。
 7. 迁移失败进入现有恢复流程，不采用 destructive fallback。
 
-D2 实现前先保存可复现的 v1 Schema fixture / export，增加真实文件数据库 migration test；正式生成的 `app_database.g.dart` 必须与 v2 同步，不能加入 `.gitignore`。
+自动测试使用真实文件数据库创建 v1 fixture，关闭后以 v2 `AppDatabase` 重开，验证 Pet、删除语义、当前 Pet、重量单位、metadata 保留且四张新表为空。正式生成的 `app_database.g.dart` 已与 v2 同步。
 
 ## 16. Acceptance plan
 

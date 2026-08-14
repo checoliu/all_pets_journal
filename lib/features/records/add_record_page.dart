@@ -86,7 +86,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
     }
     PetRecord? record;
     try {
-      record = ref
+      record = await ref
           .read(recordListProvider.notifier)
           .create(
             operationId: operationId,
@@ -308,7 +308,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
               const SizedBox(height: AppSpacing.sm),
               const DemoDataNotice(
                 key: Key('record-demo-data-notice'),
-                message: '当前记录仅在本次使用期间保留，重新启动后会恢复为演示内容。',
+                message: '记录将保存在当前设备；图片附件尚未开放。',
               ),
               const SizedBox(height: AppSpacing.lg),
               AppChoiceField<String>(

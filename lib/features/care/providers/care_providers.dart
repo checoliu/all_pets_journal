@@ -1,16 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/persistence/local_actor_identity_service.dart';
+import '../../../core/persistence/mappers/care_completion_row_mapper.dart';
+import '../../../core/persistence/mappers/care_task_row_mapper.dart';
+import '../../../core/persistence/mappers/pet_record_row_mapper.dart';
+import '../../../core/persistence/mappers/reminder_row_mapper.dart';
+import '../../../core/persistence/persistence_providers.dart';
 import '../../../models/care_completion.dart';
 import '../../../models/care_task.dart';
 import '../../../models/pet_record.dart';
 import '../data/care_completion_repository.dart';
 import '../data/care_record_repository.dart';
 import '../data/care_task_repository.dart';
-import '../data/in_memory_care_completion_repository.dart';
-import '../data/in_memory_care_record_repository.dart';
-import '../data/in_memory_care_task_repository.dart';
+import '../data/drift_care_completion_repository.dart';
+import '../data/drift_care_task_repository.dart';
 import '../data/mock_care_data.dart';
+import '../services/care_action_result.dart';
 import '../services/care_schedule_service.dart';
+import '../services/care_task_action_service.dart';
+
+export '../services/care_action_result.dart';
 
 final careClockProvider = Provider<DateTime Function()>(
   (ref) =>
@@ -22,65 +33,43 @@ final careDemoSeedProvider = Provider<CareDemoSeed>((ref) {
 });
 
 final careTaskRepositoryProvider = Provider<CareTaskRepository>((ref) {
-  return InMemoryCareTaskRepository(ref.watch(careDemoSeedProvider).tasks);
+  return DriftCareTaskRepository(
+    ref.watch(appDatabaseProvider),
+    const CareTaskRowMapper(),
+  );
 });
 
 final careCompletionRepositoryProvider = Provider<CareCompletionRepository>((
   ref,
 ) {
-  return InMemoryCareCompletionRepository(
-    ref.watch(careDemoSeedProvider).completions,
+  return DriftCareCompletionRepository(
+    ref.watch(appDatabaseProvider),
+    const CareCompletionRowMapper(),
   );
 });
 
-final careRecordRepositoryProvider = Provider<CareRecordRepository>((ref) {
-  return InMemoryCareRecordRepository(ref.watch(careDemoSeedProvider).records);
+/// 仅供旧的内存回归夹具注入。生产记录由 records feature 的 Drift provider 提供。
+final careRecordRepositoryProvider = Provider<CareRecordRepository?>((ref) {
+  return null;
 });
 
 final careScheduleServiceProvider = Provider<CareScheduleService>((ref) {
   return const CareScheduleService();
 });
 
-enum CareActionOutcome {
-  completed,
-  skipped,
-  duplicateWarning,
-  overrideReasonRequired,
-  validationError,
-  alreadyResolved,
-  notFound,
-  busy,
-}
-
-class DuplicateCareWarning {
-  const DuplicateCareWarning({
-    required this.ruleLabel,
-    required this.lastCompletion,
-  });
-
-  final String ruleLabel;
-  final CareCompletion lastCompletion;
-}
-
-class CareActionResult {
-  const CareActionResult({
-    required this.outcome,
-    required this.message,
-    this.warning,
-    this.completion,
-    this.nextTaskCreated = false,
-  });
-
-  final CareActionOutcome outcome;
-  final String message;
-  final DuplicateCareWarning? warning;
-  final CareCompletion? completion;
-  final bool nextTaskCreated;
-
-  bool get isSuccess =>
-      outcome == CareActionOutcome.completed ||
-      outcome == CareActionOutcome.skipped;
-}
+final careTaskActionServiceProvider = Provider<CareTaskActionService>((ref) {
+  final metadata = ref.watch(appMetadataRepositoryProvider);
+  return CareTaskActionService(
+    database: ref.watch(appDatabaseProvider),
+    actor: LocalActorIdentityService(metadata),
+    ids: ref.watch(idGeneratorProvider),
+    schedule: ref.watch(careScheduleServiceProvider),
+    taskMapper: const CareTaskRowMapper(),
+    completionMapper: const CareCompletionRowMapper(),
+    recordMapper: const PetRecordRowMapper(),
+    reminderMapper: const ReminderRowMapper(),
+  );
+});
 
 class CareLoopState {
   const CareLoopState({
@@ -113,9 +102,10 @@ class CareLoopState {
 class CareLoopNotifier extends Notifier<CareLoopState> {
   late CareTaskRepository _taskRepository;
   late CareCompletionRepository _completionRepository;
-  late CareRecordRepository _recordRepository;
+  late CareRecordRepository? _recordRepository;
   late CareScheduleService _scheduleService;
   late DateTime Function() _clock;
+  CareTaskActionService? _actionService;
 
   @override
   CareLoopState build() {
@@ -124,7 +114,19 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
     _recordRepository = ref.watch(careRecordRepositoryProvider);
     _scheduleService = ref.watch(careScheduleServiceProvider);
     _clock = ref.watch(careClockProvider);
-    _markOverdue(_clock());
+    if (_taskRepository is DriftCareTaskRepository) {
+      _actionService = ref.watch(careTaskActionServiceProvider);
+      final taskSubscription = _taskRepository.watchAll().listen(
+        (_) => _sync(),
+      );
+      final completionSubscription = _completionRepository.watchAll().listen(
+        (_) => _sync(),
+      );
+      ref.onDispose(taskSubscription.cancel);
+      ref.onDispose(completionSubscription.cancel);
+    } else {
+      _markOverdue(_clock());
+    }
     return _snapshot();
   }
 
@@ -218,6 +220,20 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
       );
     }
 
+    if (_taskRepository is DriftCareTaskRepository) {
+      throw StateError('持久化任务必须使用 completeTaskPersisted');
+    }
+    final mutableTaskRepository = _taskRepository;
+    final mutableCompletionRepository = _completionRepository;
+    if (mutableTaskRepository is! MutableCareTaskRepository ||
+        mutableCompletionRepository is! MutableCareCompletionRepository) {
+      throw StateError('非持久化回归夹具必须提供可变 Repository');
+    }
+    final recordRepository = _recordRepository;
+    if (recordRepository == null) {
+      throw StateError('非持久化回归夹具必须提供记录 Repository');
+    }
+
     _setProcessing(taskId, true);
     final completionId =
         'completion-$taskId-${_completionRepository.getAll().length + 1}';
@@ -230,7 +246,7 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
       note: _cleanOptional(note),
       overrideReason: warning == null ? null : cleanOverrideReason,
     );
-    if (!_completionRepository.addIfAbsent(completion)) {
+    if (!mutableCompletionRepository.addIfAbsent(completion)) {
       _setProcessing(taskId, false);
       return const CareActionResult(
         outcome: CareActionOutcome.busy,
@@ -247,13 +263,13 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
         content: _cleanOptional(note) ?? '由今日照护任务生成',
         occurredAt: now,
       );
-      if (_recordRepository.addIfAbsent(record)) {
+      if (recordRepository.addIfAbsent(record)) {
         completion = completion.copyWith(linkedRecordId: record.id);
-        _completionRepository.upsert(completion);
+        mutableCompletionRepository.upsert(completion);
       }
     }
 
-    _taskRepository.upsert(
+    mutableTaskRepository.upsert(
       task.copyWith(
         status: CareTaskStatus.completed,
         updatedAt: now,
@@ -294,8 +310,16 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
       );
     }
 
+    if (_taskRepository is DriftCareTaskRepository) {
+      throw StateError('持久化任务必须使用 skipTaskPersisted');
+    }
+    final mutableTaskRepository = _taskRepository;
+    if (mutableTaskRepository is! MutableCareTaskRepository) {
+      throw StateError('非持久化回归夹具必须提供可变 Repository');
+    }
+
     final now = _clock();
-    _taskRepository.upsert(
+    mutableTaskRepository.upsert(
       task.copyWith(
         status: CareTaskStatus.skipped,
         skipReason: cleanReason,
@@ -313,6 +337,92 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
     );
   }
 
+  Future<CareActionResult> _completePersisted({
+    required String taskId,
+    String? note,
+    String? overrideReason,
+  }) async {
+    _setProcessing(taskId, true);
+    try {
+      final result = await _actionService!.completeCareTask(
+        CompleteCareTaskCommand(
+          taskId: taskId,
+          idempotencyKey:
+              'ui:$taskId:${_clock().toUtc().microsecondsSinceEpoch}',
+          note: note,
+          overrideReason: overrideReason,
+          completedAt: _clock(),
+        ),
+      );
+      return result;
+    } finally {
+      _setProcessing(taskId, false);
+    }
+  }
+
+  Future<CareActionResult> completeTaskPersisted({
+    required String taskId,
+    String? note,
+    bool force = false,
+    String? overrideReason,
+  }) async {
+    if (_taskRepository is! DriftCareTaskRepository) {
+      return completeTask(
+        taskId: taskId,
+        note: note,
+        force: force,
+        overrideReason: overrideReason,
+      );
+    }
+    final warning = duplicateWarningFor(taskId);
+    final cleanOverrideReason = overrideReason?.trim();
+    if (warning != null && !force) {
+      return CareActionResult(
+        outcome: CareActionOutcome.duplicateWarning,
+        message: warning.ruleLabel,
+        warning: warning,
+      );
+    }
+    if (warning != null && force && (cleanOverrideReason?.isEmpty ?? true)) {
+      return CareActionResult(
+        outcome: CareActionOutcome.overrideReasonRequired,
+        message: '强制继续需要填写原因',
+        warning: warning,
+      );
+    }
+    return _completePersisted(
+      taskId: taskId,
+      note: note,
+      overrideReason: warning == null ? null : cleanOverrideReason,
+    );
+  }
+
+  Future<CareActionResult> _skipPersisted({
+    required String taskId,
+    required String reason,
+  }) async {
+    _setProcessing(taskId, true);
+    try {
+      return await _actionService!.skipCareTask(
+        taskId: taskId,
+        reason: reason,
+        at: _clock(),
+      );
+    } finally {
+      _setProcessing(taskId, false);
+    }
+  }
+
+  Future<CareActionResult> skipTaskPersisted({
+    required String taskId,
+    required String reason,
+  }) {
+    if (_taskRepository is! DriftCareTaskRepository) {
+      return Future.value(skipTask(taskId: taskId, reason: reason));
+    }
+    return _skipPersisted(taskId: taskId, reason: reason);
+  }
+
   void refreshOverdue() {
     _markOverdue(_clock());
     _sync();
@@ -323,15 +433,23 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
       task,
       resolvedAt: resolvedAt,
     );
-    return nextTask != null && _taskRepository.addIfAbsent(nextTask);
+    final repository = _taskRepository;
+    if (repository is! MutableCareTaskRepository) {
+      throw StateError('非持久化回归夹具必须提供可变 Repository');
+    }
+    return nextTask != null && repository.addIfAbsent(nextTask);
   }
 
   void _markOverdue(DateTime now) {
-    for (final task in _taskRepository.getAll()) {
+    final repository = _taskRepository;
+    if (repository is! MutableCareTaskRepository) {
+      throw StateError('非持久化回归夹具必须提供可变 Repository');
+    }
+    for (final task in repository.getAll()) {
       if (task.status == CareTaskStatus.pending &&
           task.dueAt != null &&
           task.dueAt!.isBefore(now)) {
-        _taskRepository.upsert(
+        repository.upsert(
           task.copyWith(status: CareTaskStatus.overdue, updatedAt: now),
         );
       }
@@ -356,7 +474,9 @@ class CareLoopNotifier extends Notifier<CareLoopState> {
     return CareLoopState(
       tasks: List.unmodifiable(_taskRepository.getAll()),
       completions: List.unmodifiable(_completionRepository.getAll()),
-      generatedRecords: List.unmodifiable(_recordRepository.getAll()),
+      generatedRecords: List.unmodifiable(
+        _recordRepository?.getAll() ?? const <PetRecord>[],
+      ),
       processingTaskIds: Set.unmodifiable(
         processingTaskIds ?? const <String>{},
       ),

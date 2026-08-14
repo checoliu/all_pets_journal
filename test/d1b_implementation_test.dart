@@ -44,11 +44,12 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
-      ...seededPersistenceOverrides(petRepository: petRepository),
+      ...seededPersistenceOverrides(
+        petRepository: petRepository,
+        reminderRepository: reminderRepository,
+      ),
       petEditClockProvider.overrideWithValue(() => _fixedNow),
       reminderClockProvider.overrideWithValue(() => _fixedNow),
-      if (reminderRepository != null)
-        reminderRepositoryProvider.overrideWithValue(reminderRepository),
       ...overrides,
     ],
   );
@@ -129,7 +130,8 @@ void main() {
     await _pump(tester, container, initialLocation: '/records/add');
 
     expect(find.byKey(const Key('record-demo-data-notice')), findsOneWidget);
-    expect(find.textContaining('重新启动后会恢复为演示内容'), findsOneWidget);
+    expect(find.textContaining('记录将保存在当前设备'), findsOneWidget);
+    expect(find.textContaining('图片附件尚未开放'), findsOneWidget);
   });
 
   testWidgets('添加图片明确不可用且不会产生阻挡提交的提示', (tester) async {

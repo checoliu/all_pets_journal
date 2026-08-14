@@ -95,7 +95,7 @@ class TodayCareSection extends ConsumerWidget {
             ({required note, required force, required overrideReason}) async =>
                 ref
                     .read(careLoopProvider.notifier)
-                    .completeTask(
+                    .completeTaskPersisted(
                       taskId: task.id,
                       note: note,
                       force: force,
@@ -120,7 +120,7 @@ class TodayCareSection extends ConsumerWidget {
         task: task,
         onSubmit: (reason) async => ref
             .read(careLoopProvider.notifier)
-            .skipTask(taskId: task.id, reason: reason),
+            .skipTaskPersisted(taskId: task.id, reason: reason),
       ),
     );
     if (result == null || !context.mounted) {

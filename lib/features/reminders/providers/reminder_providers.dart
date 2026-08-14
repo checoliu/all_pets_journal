@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/mock/mock_data.dart';
+import '../../../core/persistence/mappers/care_task_row_mapper.dart';
+import '../../../core/persistence/mappers/reminder_row_mapper.dart';
+import '../../../core/persistence/local_actor_identity_service.dart';
+import '../../../core/persistence/persistence_providers.dart';
 import '../../../models/pet_reminder.dart';
-import '../data/in_memory_reminder_repository.dart';
+import '../data/drift_reminder_repository.dart';
 import '../data/reminder_repository.dart';
+import '../services/reminder_scheduling_service.dart';
 
 final reminderClockProvider = Provider<DateTime Function()>((ref) {
   return () => DateTime.now().toLocal();
@@ -39,21 +45,48 @@ final reminderTimePickerProvider = Provider<ReminderTimePicker>((ref) {
 });
 
 final reminderRepositoryProvider = Provider<ReminderRepository>((ref) {
-  return InMemoryReminderRepository(mockReminders);
+  return DriftReminderRepository(
+    ref.watch(appDatabaseProvider),
+    const ReminderRowMapper(),
+  );
+});
+
+final reminderSchedulingServiceProvider = Provider<ReminderSchedulingService>((
+  ref,
+) {
+  return ReminderSchedulingService(
+    ref.watch(appDatabaseProvider),
+    const ReminderRowMapper(),
+    const CareTaskRowMapper(),
+    ref.watch(idGeneratorProvider),
+    LocalActorIdentityService(ref.watch(appMetadataRepositoryProvider)),
+  );
 });
 
 class ReminderListNotifier extends Notifier<List<PetReminder>> {
   late ReminderRepository _repository;
   late DateTime Function() _clock;
+  ReminderSchedulingService? _schedulingService;
 
   @override
   List<PetReminder> build() {
     _repository = ref.watch(reminderRepositoryProvider);
     _clock = ref.watch(reminderClockProvider);
+    if (_repository case final PersistedReminderRepository persisted) {
+      _schedulingService = ref.watch(reminderSchedulingServiceProvider);
+      final subscription = persisted.watchAll().listen((reminders) {
+        state = reminders;
+      });
+      ref.onDispose(subscription.cancel);
+    }
     return _snapshot();
   }
 
-  bool create({required String petId, required String title, DateTime? dueAt}) {
+  Future<bool> create({
+    required String petId,
+    required String title,
+    DateTime? dueAt,
+  }) async {
     final cleanTitle = title.trim();
     if (cleanTitle.isEmpty || cleanTitle.length > 60) {
       return false;
@@ -69,23 +102,33 @@ class ReminderListNotifier extends Notifier<List<PetReminder>> {
       dueAt: (dueAt ?? now.add(const Duration(hours: 1))).toLocal(),
       scheduleLabel: '单次',
     );
-    final created = _repository.addIfAbsent(reminder);
-    if (created) {
+    try {
+      if (_repository is DriftReminderRepository) {
+        await _schedulingService!.create(reminder);
+      } else {
+        if (!_repository.addIfAbsent(reminder)) return false;
+      }
       state = _snapshot();
+      return true;
+    } on Object {
+      return false;
     }
-    return created;
   }
 
-  bool updateTitle({required String id, required String title}) {
+  Future<bool> updateTitle({required String id, required String title}) {
     return update(id: id, title: title);
   }
 
-  bool update({required String id, required String title, DateTime? dueAt}) {
+  Future<bool> update({
+    required String id,
+    required String title,
+    DateTime? dueAt,
+  }) async {
     final cleanTitle = title.trim();
     if (cleanTitle.isEmpty || cleanTitle.length > 60) {
       return false;
     }
-    final reminder = _find(id);
+    final reminder = await _find(id);
     if (reminder == null) {
       return false;
     }
@@ -97,55 +140,51 @@ class ReminderListNotifier extends Notifier<List<PetReminder>> {
     );
   }
 
-  bool togglePinned(String id) {
-    final reminder = _find(id);
+  Future<bool> togglePinned(String id) async {
+    final reminder = await _find(id);
     return reminder != null &&
-        _update(reminder.copyWith(isPinned: !reminder.isPinned));
+        await _update(reminder.copyWith(isPinned: !reminder.isPinned));
   }
 
-  bool toggleImportant(String id) {
-    final reminder = _find(id);
+  Future<bool> toggleImportant(String id) async {
+    final reminder = await _find(id);
     return reminder != null &&
-        _update(reminder.copyWith(isImportant: !reminder.isImportant));
+        await _update(reminder.copyWith(isImportant: !reminder.isImportant));
   }
 
-  bool setCompleted({required String id, required bool completed}) {
-    final reminder = _find(id);
-    if (reminder == null || reminder.isCompleted == completed) {
-      return reminder != null;
-    }
-    return _update(
-      reminder.copyWith(
-        isCompleted: completed,
-        completedAt: completed ? _clock() : null,
-        clearCompletedAt: !completed,
-      ),
-    );
-  }
-
-  bool delete(String id) {
-    final deleted = _repository.delete(id);
+  Future<bool> delete(String id) async {
+    final now = _clock();
+    final deleted = _repository is DriftReminderRepository
+        ? await _schedulingService!.softDelete(id, now)
+        : _repository.delete(id);
     if (deleted) {
       state = _snapshot();
     }
     return deleted;
   }
 
-  PetReminder? _find(String id) {
-    for (final reminder in _repository.getAll()) {
-      if (reminder.id == id) {
-        return reminder;
+  Future<bool> _update(PetReminder reminder) async {
+    try {
+      if (_repository is DriftReminderRepository) {
+        await _schedulingService!.update(reminder);
+      } else {
+        if (!_repository.upsert(reminder)) return false;
       }
+      state = _snapshot();
+      return true;
+    } on Object {
+      return false;
     }
-    return null;
   }
 
-  bool _update(PetReminder reminder) {
-    final updated = _repository.upsert(reminder);
-    if (updated) {
-      state = _snapshot();
+  Future<PetReminder?> _find(String id) async {
+    if (_repository case final PersistedReminderRepository persisted) {
+      return persisted.getById(id);
     }
-    return updated;
+    for (final item in _repository.getAll()) {
+      if (item.id == id) return item;
+    }
+    return null;
   }
 
   List<PetReminder> _snapshot() => List.unmodifiable(_repository.getAll());

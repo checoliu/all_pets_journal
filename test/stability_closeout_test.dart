@@ -52,15 +52,15 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
-      ...seededPersistenceOverrides(petRepository: petRepository),
+      ...seededPersistenceOverrides(
+        petRepository: petRepository,
+        recordRepository: recordRepository,
+        reminderRepository: reminderRepository,
+      ),
       careClockProvider.overrideWithValue(() => _fixedNow),
       recordClockProvider.overrideWithValue(() => _fixedNow),
       reminderClockProvider.overrideWithValue(() => _fixedNow),
       petEditClockProvider.overrideWithValue(() => _fixedNow),
-      if (recordRepository != null)
-        recordRepositoryProvider.overrideWithValue(recordRepository),
-      if (reminderRepository != null)
-        reminderRepositoryProvider.overrideWithValue(reminderRepository),
       if (datePicker != null)
         recordDatePickerProvider.overrideWithValue(datePicker),
       if (timePicker != null)

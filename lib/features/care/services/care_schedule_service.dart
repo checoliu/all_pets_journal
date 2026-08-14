@@ -26,7 +26,8 @@ class CareScheduleService {
         '${nextScheduledAt.month.toString().padLeft(2, '0')}'
         '${nextScheduledAt.day.toString().padLeft(2, '0')}'
         '${nextScheduledAt.hour.toString().padLeft(2, '0')}'
-        '${nextScheduledAt.minute.toString().padLeft(2, '0')}';
+        '${nextScheduledAt.minute.toString().padLeft(2, '0')}'
+        '${nextScheduledAt.second.toString().padLeft(2, '0')}';
 
     return CareTask(
       id: 'care-$sourceId-$localStamp',
@@ -85,7 +86,37 @@ class CareScheduleService {
           candidate = _addCalendarDays(candidate, 1);
         }
         return candidate;
+      case CareRepeatFrequency.monthly:
+        final anchor = rule.monthDay;
+        if (anchor == null || anchor < 1 || anchor > 31) {
+          throw ArgumentError.value(anchor, 'monthDay', '必须使用 1 到 31 的月度锚点');
+        }
+        candidate = _nextMonthly(scheduledAt, anchor);
+        while (!candidate.isAfter(resolvedAt)) {
+          candidate = _nextMonthly(candidate, anchor);
+        }
+        return candidate;
     }
+  }
+
+  DateTime _nextMonthly(DateTime value, int anchor) {
+    final firstOfFollowingMonth = DateTime(
+      value.year,
+      value.month + 2,
+      1,
+      value.hour,
+      value.minute,
+      value.second,
+    );
+    final lastDay = firstOfFollowingMonth.subtract(const Duration(days: 1)).day;
+    return DateTime(
+      value.year,
+      value.month + 1,
+      anchor > lastDay ? lastDay : anchor,
+      value.hour,
+      value.minute,
+      value.second,
+    );
   }
 
   /// 使用设备本地时区的日历日运算，避免固定 24 小时造成夏令时漂移。
@@ -96,7 +127,5 @@ class CareScheduleService {
     value.hour,
     value.minute,
     value.second,
-    value.millisecond,
-    value.microsecond,
   );
 }

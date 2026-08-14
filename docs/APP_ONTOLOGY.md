@@ -17,7 +17,7 @@
 | `Pet` | 一个宠物个体、群体、笼舍或鱼缸管理单元 | 属于一种 `Species`，可关联 `Breed`、记录、提醒与照护数据 |
 | `Species` | 猫、狗、鸟类、水族、爬宠、小宠或其他大类 | 驱动字段、快捷记录、提醒候选与攻略过滤，不直接生成医疗判断 |
 | `Breed` | 某物种下的审核白名单选项或当前宠物的自定义名称 | 常用名优先；法律状态与专业能力不能由自定义名称推导 |
-| `PetRecord` | 以 `recordId` 标识、属于且只属于一只宠物的已发生事实 | `occurredAt` 不等于录入时间；可来自用户添加或照护完成；当前通用记录仍为内存状态 |
+| `PetRecord` | 以 `recordId` 标识、属于且只属于一只宠物的已发生事实 | `occurredAt` 不等于录入时间；可来自用户添加或照护完成；D2 使用 Drift 持久化 |
 | `Reminder` | 以 `reminderId` 标识、属于且只属于一只宠物的计划意图 | 包含计划时间、重复规则、启停、重要和置顶；执行完成属于 `CareTask` / `CareCompletion`，不属于规则本身 |
 | `CareTask` | 以 `taskId` 标识的单次可执行照护实例 | 持久化状态为待完成、完成、跳过或取消；逾期由时间派生；与 `Reminder`、`CareCompletion`、`PetRecord` 可关联 |
 | `CareCompletion` | 以 `completionId` 标识的一次真实完成证据 | D2 中每个任务最多一条、每条记录最多关联一条 Completion；必须记录任务、宠物、`localActorId` 和完成时间 |
@@ -44,13 +44,13 @@
 | `Pet` | `PERSISTED` | `AppDatabase` 包含 `Pets` 表，`petRepositoryProvider` 使用 `DriftPetRepository` |
 | Current Pet | `PERSISTED` | `UserPreferences.currentPetId` 由 `DriftUserPreferenceRepository` 保存 |
 | User Preferences | `PERSISTED` | 重量单位、App 内提醒偏好、轻柔动效偏好写入 `UserPreferenceEntries`；保存不等于已有下游行为 |
-| `PetRecord` | `IN_MEMORY` | `recordRepositoryProvider` 使用 `InMemoryRecordRepository`；照护关联记录也使用内存 Repository |
-| `Reminder` | `IN_MEMORY` | `reminderRepositoryProvider` 使用 `InMemoryReminderRepository` 并装载演示种子 |
-| `CareTask` | `IN_MEMORY` / `STATIC_DEMO` seed | `careTaskRepositoryProvider` 使用 `InMemoryCareTaskRepository` 和物种演示任务 |
-| `CareCompletion` | `IN_MEMORY` / `STATIC_DEMO` seed | `careCompletionRepositoryProvider` 使用 `InMemoryCareCompletionRepository` |
+| `PetRecord` | `PERSISTED` | `recordRepositoryProvider` 生产默认使用 `DriftRecordRepository`；照护关联记录在完成事务内原子写入 |
+| `Reminder` | `PERSISTED` | `reminderRepositoryProvider` 生产默认使用 `DriftReminderRepository`，计划变更由 `ReminderSchedulingService` 协调 Task |
+| `CareTask` | `PERSISTED` | `careTaskRepositoryProvider` 生产默认使用 `DriftCareTaskRepository`；`overdue` 仍是读取时派生状态 |
+| `CareCompletion` | `PERSISTED` | `careCompletionRepositoryProvider` 生产默认使用 `DriftCareCompletionRepository`；写入只由 `CareTaskActionService` 的原子事务完成 |
 | Guide | `STATIC_DEMO` | 本地静态攻略按当前物种过滤，尚无正式来源、审核和发布治理链 |
-| Calendar data | `DERIVED` | 由当前记录、提醒与照护数据聚合；继承各源对象的持久化限制 |
-| Care history | `DERIVED` | 从内存任务与完成状态形成，不是独立持久化历史 |
+| Calendar data | `DERIVED` | 由已持久化的记录、提醒与照护数据聚合；日历本身不重复存储 |
+| Care history | `DERIVED` | 从已持久化的 Task 终态与 Completion 完成事实派生，不是独立数据表 |
 
 `IN_MEMORY` 对象附近不得出现“永久保存”“已同步”“云端已保存”。若使用“已保存”，必须同时有自然、清楚的本地演示或当前会话边界，避免用户理解为跨重启持久化。
 
@@ -103,14 +103,14 @@
 - `enabled`
 - `persistenceState`
 
-当前 Dart 模型用 `dueAt` 承载上述 `scheduledAt` 语义，用 `scheduleLabel` 显示重复信息，并以 `isImportant`、`isPinned`、`isEnabled` 表达规则状态。当前 `isCompleted` / `completedAt` 仍是 D1 演示 UI 状态，不是 D2 Reminder 持久化契约；D2 实现必须把执行完成收敛到对应 `CareTask` / `CareCompletion`。`scheduleLabel` 目前只是展示标签，不是完整的结构化 `repeatRule`。
+当前 Dart 模型以 `scheduledAt` 保存计划时间，`dueAt` 仅作为旧 UI 访问别名；重复信息由结构化 `CareRepeatRule` 保存，`scheduleLabel` 只从规则派生展示。Reminder 没有 `isCompleted` / `completedAt`；勾选提醒解析为对应 `CareTask` 的完成动作，生成 append-only `CareCompletion`，不提供假撤销。
 
 提醒时间是用户意图的一部分。任何默认时间必须满足以下其一：
 
 1. `VISIBLE` 且 `EDITABLE`；
 2. 明确属于用户选择的 `QUICK_ACTION`，并在执行前或结果中显示该时间。
 
-禁止用户只输入标题，系统静默生成不可见的“一小时后”时间，再把它当作用户明确选择。提醒当前为 `IN_MEMORY`，界面必须准确表达演示边界。
+禁止用户只输入标题，系统静默生成不可见的“一小时后”时间，再把它当作用户明确选择。提醒保存在当前设备；系统通知仍为 `NOT_IMPLEMENTED`。
 
 ## 8. Guide Content State
 
@@ -281,4 +281,4 @@ WEB-P0 已完成隔离调查，当前状态为 `KNOWN_UPSTREAM_BLOCKER`，严重
 
 D2.1 已把 `PetRecord`、`Reminder`、`CareTask`、`CareCompletion` 的 identity、ownership、生命周期、稳定 enum、四表 Schema、原子完成事务、`localActorId`、删除、v1 → v2 migration 和验收边界集中定义在 [`D2_PERSISTENCE_CONTRACT.md`](D2_PERSISTENCE_CONTRACT.md)。D2 v2 不持久化 `photo` RecordType；当前 Demo 中暴露的“照片”选项必须等待后续图片 capability 和独立 migration。
 
-在该契约通过 Human Review 并进入实现前，四个对象仍保持 3.1 节记录的 `IN_MEMORY` / `STATIC_DEMO` 状态；文档设计不得被描述为已经持久化。WEB-P0 不阻止 D2 Native 实现，但 Web immediate reload durability 继续为 `BLOCKED_BY_WEB_P0`。
+D2.2 已实现 Schema v2、Drift Repository、原子完成事务、提醒调度、Pet 删除协调和真实 v1 → v2 迁移测试，四个对象在 Native 边界内为 `PERSISTED`。WEB-P0 不阻止 D2 Native 实现，但 Web immediate reload durability 继续为 `BLOCKED_BY_WEB_P0`。

@@ -25,7 +25,7 @@ CareDemoSeed buildCareDemoSeed(DateTime now) {
     required String title,
     required CareTaskType type,
     required DateTime scheduledAt,
-    required PetRecordType recordType,
+    required PetRecordType? recordType,
     CareRepeatRule repeatRule = const CareRepeatRule.daily(),
     CareTaskStatus status = CareTaskStatus.pending,
     CareTaskPriority priority = CareTaskPriority.normal,
@@ -128,7 +128,7 @@ CareDemoSeed buildCareDemoSeed(DateTime now) {
       title: '体重记录',
       type: CareTaskType.weight,
       scheduledAt: at(19),
-      recordType: PetRecordType.weight,
+      recordType: null,
       repeatRule: const CareRepeatRule.everyNDays(7),
     ),
     task(

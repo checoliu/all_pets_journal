@@ -24,8 +24,7 @@ Future<void> _pumpReminders(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...seededPersistenceOverrides(),
-        reminderRepositoryProvider.overrideWithValue(repository),
+        ...seededPersistenceOverrides(reminderRepository: repository),
         reminderClockProvider.overrideWithValue(() => _fixedNow),
       ],
       child: AllPetsJournalApp(initialLocation: initialLocation),

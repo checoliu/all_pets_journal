@@ -194,18 +194,29 @@ void main() {
     });
   });
 
-  group('schema v1 与 Mapper', () {
-    test('全新创建 schema v1 且包含三张业务表', () async {
+  group('schema v2 与 Mapper', () {
+    test('全新创建 schema v2 且包含完整业务表', () async {
       final database = _memoryDatabase();
       addTearDown(database.close);
       await database.verifyOpen();
 
-      expect(database.schemaVersion, 1);
+      expect(database.schemaVersion, 2);
       final rows = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
       final names = rows.map((row) => row.read<String>('name')).toSet();
-      expect(names, containsAll(['app_metadata', 'pets', 'user_preferences']));
+      expect(
+        names,
+        containsAll([
+          'app_metadata',
+          'pets',
+          'user_preferences',
+          'pet_records',
+          'reminders',
+          'care_tasks',
+          'care_completions',
+        ]),
+      );
     });
 
     test('pets 关键索引存在且 operationId 唯一', () async {
@@ -326,9 +337,19 @@ void main() {
       await database.verifyOpen();
       final migrator = database.createMigrator();
 
-      await runAppDatabaseMigration(migrator: migrator, from: 1, to: 1);
+      await runAppDatabaseMigration(
+        database: database,
+        migrator: migrator,
+        from: 1,
+        to: 1,
+      );
       expect(
-        () => runAppDatabaseMigration(migrator: migrator, from: 2, to: 1),
+        () => runAppDatabaseMigration(
+          database: database,
+          migrator: migrator,
+          from: 2,
+          to: 1,
+        ),
         throwsStateError,
       );
     });
