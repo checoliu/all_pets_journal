@@ -2,7 +2,7 @@ import 'package:all_pets_journal/app/app.dart';
 import 'package:all_pets_journal/core/theme/app_colors.dart';
 import 'package:all_pets_journal/core/widgets/app_card.dart';
 import 'package:all_pets_journal/core/widgets/app_scaled_icon.dart';
-import 'package:all_pets_journal/core/widgets/pet_avatar.dart';
+import 'package:all_pets_journal/core/widgets/pet_species_icon.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/pets/data/in_memory_pet_repository.dart';
@@ -10,7 +10,6 @@ import 'package:all_pets_journal/features/pets/data/pet_repository.dart';
 import 'package:all_pets_journal/features/reminders/data/in_memory_reminder_repository.dart';
 import 'package:all_pets_journal/features/reminders/data/reminder_repository.dart';
 import 'package:all_pets_journal/features/reminders/providers/reminder_providers.dart';
-import 'package:all_pets_journal/models/guide.dart';
 import 'package:all_pets_journal/models/pet.dart';
 import 'package:all_pets_journal/models/pet_record.dart';
 import 'package:all_pets_journal/models/pet_reminder.dart';
@@ -210,30 +209,27 @@ void main() {
     expect(find.byKey(const Key('new-reminder-button')), findsOneWidget);
   });
 
-  testWidgets('首页最近记录和示例攻略为空时显示空状态', (tester) async {
+  testWidgets('首页最近记录为空时显示空状态且不再展示攻略入口', (tester) async {
     final container = _container(
       overrides: [
         currentPetRecordsProvider.overrideWithValue(const <PetRecord>[]),
-        filteredGuidesProvider.overrideWithValue(const <GuideArticle>[]),
       ],
     );
     await _pump(tester, container);
 
     expect(find.byKey(const Key('home-records-empty-state')), findsOneWidget);
-    expect(find.byKey(const Key('home-guides-empty-state')), findsOneWidget);
+    expect(find.byKey(const Key('home-guides-empty-state')), findsNothing);
+    expect(find.text('示例攻略'), findsNothing);
   });
 
-  testWidgets('攻略列表和详情明确标记本地示例状态', (tester) async {
+  testWidgets('小万页面准确显示服务准备状态且不伪造回复', (tester) async {
     final container = _container();
-    await _pump(tester, container, initialLocation: '/guides');
+    await _pump(tester, container, initialLocation: '/ai');
 
-    expect(find.textContaining('篇本地示例'), findsOneWidget);
-    expect(find.text('本地示例'), findsWidgets);
-    await tester.tap(find.byKey(const Key('guide-card-guide-cat-water')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('guide-demo-status')), findsOneWidget);
-    expect(find.textContaining('尚未进入正式内容审核与发布'), findsOneWidget);
-    expect(find.textContaining('内容来源：'), findsNothing);
+    expect(find.byKey(const Key('ai-page')), findsOneWidget);
+    expect(find.text('小万还在准备中'), findsOneWidget);
+    expect(find.byKey(const Key('ai-message-assistant-demo')), findsNothing);
+    expect(find.textContaining('已分析'), findsNothing);
   });
 
   testWidgets('设置隐藏轻柔动效且提醒不表现为可操作开关', (tester) async {
@@ -250,7 +246,7 @@ void main() {
     expect(UserPreferences.defaults().gentleMotionEnabled, isTrue);
   });
 
-  test('全部本地示例攻略具有可操作的结构和足够阅读深度', () {
+  test('遗留本地 Guide 数据在后续清理前仍保持结构完整', () {
     expect(mockGuides, hasLength(12));
     for (final guide in mockGuides) {
       expect(guide.content.length, greaterThan(300), reason: guide.id);
@@ -266,17 +262,21 @@ void main() {
     }
   });
 
-  testWidgets('攻略详情以小标题和步骤展示丰富的本地示例内容', (tester) async {
+  testWidgets('AI 建议只填写输入框且不会自动生成消息', (tester) async {
     final container = _container();
-    await _pump(tester, container, initialLocation: '/guides/guide-cat-water');
+    await _pump(tester, container, initialLocation: '/ai');
 
-    expect(find.byKey(const Key('guide-structured-content')), findsOneWidget);
-    expect(find.text('先从环境理解饮水'), findsOneWidget);
-    expect(find.text('可以这样布置'), findsOneWidget);
-    expect(find.text('日常观察'), findsOneWidget);
-    expect(find.byKey(const Key('guide-demo-status')), findsOneWidget);
-    expect(find.textContaining('审核人'), findsNothing);
-    expect(find.textContaining('正式来源'), findsNothing);
+    await tester.tap(find.byKey(const Key('ai-suggestion-0')));
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('ai-composer-field')))
+          .controller
+          ?.text,
+      '这几天能拍成什么故事？',
+    );
+    expect(find.byKey(const Key('ai-message-assistant-demo')), findsNothing);
   });
 
   testWidgets('大字体下底部导航图标适度放大且保持上限', (tester) async {
@@ -439,7 +439,7 @@ void main() {
 
   for (final location in <String>[
     '/records/add',
-    '/guides',
+    '/ai',
     '/calendar',
     '/profile',
     '/help-feedback',
@@ -471,12 +471,21 @@ void main() {
     expect(_contrast(AppColors.blueText, AppColors.blueSoft), greaterThan(4.5));
   });
 
-  test('狗使用中性宠物爪图标而不是兔子图标', () {
-    expect(PetAvatar.iconFor(PetSpecies.dog), Icons.pets_outlined);
-    expect(
-      PetAvatar.iconFor(PetSpecies.dog),
-      isNot(Icons.cruelty_free_rounded),
+  testWidgets('猫和狗使用不同的原创物种图标', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Row(
+          children: [
+            PetSpeciesIcon(species: PetSpecies.cat, semanticLabel: '猫图标'),
+            PetSpeciesIcon(species: PetSpecies.dog, semanticLabel: '狗图标'),
+          ],
+        ),
+      ),
     );
+
+    expect(find.byType(PetSpeciesIcon), findsNWidgets(2));
+    expect(find.bySemanticsLabel('猫图标'), findsOneWidget);
+    expect(find.bySemanticsLabel('狗图标'), findsOneWidget);
   });
 }
 

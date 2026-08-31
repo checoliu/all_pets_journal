@@ -1,6 +1,6 @@
 import 'weight_unit.dart';
 
-enum PetSpecies { cat, dog, bird, aquatic, reptile, smallPet, other }
+enum PetSpecies { cat, dog, bird, aquatic, reptile, turtle, rodent, other }
 
 extension PetSpeciesX on PetSpecies {
   String get label => switch (this) {
@@ -9,14 +9,12 @@ extension PetSpeciesX on PetSpecies {
     PetSpecies.bird => '鸟类',
     PetSpecies.aquatic => '水族',
     PetSpecies.reptile => '爬宠',
-    PetSpecies.smallPet => '小型宠物',
-    PetSpecies.other => '其他',
+    PetSpecies.turtle => '乌龟类',
+    PetSpecies.rodent => '鼠类',
+    PetSpecies.other => '其它',
   };
 
-  String get code => switch (this) {
-    PetSpecies.smallPet => 'small_pet',
-    _ => name,
-  };
+  String get code => name;
 }
 
 enum PetManagementUnit { individual, group, enclosure, aquarium }
@@ -66,6 +64,7 @@ class Pet {
     DateTime? updatedAt,
     this.deletedAt,
     this.operationId,
+    this.avatarMediaId,
   }) : breedDisplayName = breedDisplayName ?? breed,
        createdAt = createdAt ?? DateTime.now().toLocal(),
        updatedAt = updatedAt ?? createdAt ?? DateTime.now().toLocal();
@@ -92,6 +91,7 @@ class Pet {
   final DateTime updatedAt;
   final DateTime? deletedAt;
   final String? operationId;
+  final String? avatarMediaId;
 
   String get breed {
     final custom = customBreedName?.trim();
@@ -131,6 +131,8 @@ class Pet {
     DateTime? deletedAt,
     bool clearDeletedAt = false,
     String? operationId,
+    String? avatarMediaId,
+    bool clearAvatarMediaId = false,
   }) {
     return Pet(
       id: id ?? this.id,
@@ -159,6 +161,9 @@ class Pet {
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: clearDeletedAt ? null : deletedAt ?? this.deletedAt,
       operationId: operationId ?? this.operationId,
+      avatarMediaId: clearAvatarMediaId
+          ? null
+          : avatarMediaId ?? this.avatarMediaId,
     );
   }
 

@@ -15,6 +15,7 @@ class DatabaseResetService {
       await _database.delete(_database.petRecords).go();
       await _database.delete(_database.userPreferenceEntries).go();
       await _database.delete(_database.pets).go();
+      await _database.delete(_database.mediaAssets).go();
       await (_database.delete(
         _database.appMetadataEntries,
       )..where((table) => table.key.equals(metadataLocalActorId))).go();

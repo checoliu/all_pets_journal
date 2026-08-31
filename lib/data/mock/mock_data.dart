@@ -125,7 +125,7 @@ final mockPets = <Pet>[
     id: 'pet-small',
     userId: mockUser.id,
     name: '豆包',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.rodent,
     managementUnit: PetManagementUnit.enclosure,
     breed: '金丝熊',
     gender: PetGender.male,
@@ -137,7 +137,7 @@ final mockPets = <Pet>[
     avatarColorValue: 0xFFDDBA90,
     notes: '独居，喜欢纸棉垫材和夜间跑轮。',
     speciesDetails: const {
-      '小宠类群': '仓鼠',
+      '鼠类类群': '仓鼠',
       '居住方式': '笼舍',
       '饲养方式': '单只',
       '垫材类型': '纸棉',
@@ -423,12 +423,12 @@ final mockGuideCategories = <GuideCategory>[
   const GuideCategory(
     id: 'small-home',
     name: '笼舍与垫材',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.other,
   ),
   const GuideCategory(
     id: 'small-diet',
     name: '饮食与磨牙',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.rodent,
   ),
 ];
 
@@ -675,13 +675,13 @@ final mockGuides = <GuideArticle>[
   ),
   GuideArticle(
     id: 'guide-small-bedding',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.other,
     categoryId: 'small-home',
     title: '垫材更换也要保留熟悉气味',
-    summary: '局部清洁与分区维护，可以减少小宠面对环境突变的压力。',
+    summary: '局部清洁与分区维护，可以减少笼养伙伴面对环境突变的压力。',
     content:
         '## 为什么保留一点熟悉感\n\n'
-        '对依赖气味认识环境的小宠来说，频繁把笼舍彻底变成陌生空间可能增加紧张。分区维护能及时清除污染，同时保留安全、干燥区域的熟悉气味。\n\n'
+        '对依赖气味认识环境的笼养伙伴来说，频繁把笼舍彻底变成陌生空间可能增加紧张。分区维护能及时清除污染，同时保留安全、干燥区域的熟悉气味。\n\n'
         '## 分区更换步骤\n\n'
         '1. 每天查看饮水处、厕所区、藏食点和睡眠区，优先移除潮湿或明显污染部分。\n'
         '2. 补入适合当前类群、低粉尘且无强香味的新垫材。\n'
@@ -690,7 +690,7 @@ final mockGuides = <GuideArticle>[
         '## 日常观察\n\n'
         '- 留意打喷嚏、眼鼻分泌物、足底发红、皮肤瘙痒和异常气味。\n'
         '- 记录垫材种类、更换范围和动物的躲藏、筑巢或活动变化。\n'
-        '- 不同仓鼠、兔、豚鼠等需求不同，不用同一种材料规则套用全部小宠。\n\n'
+        '- 不同兔、龙猫等需求不同，不用同一种材料规则套用全部其它伙伴。\n\n'
         '## 需要停止使用时\n\n'
         '出现明显扬尘、刺激性气味、潮湿结块或动物持续呼吸和皮肤异常时，应停止使用该材料、保持环境通风，并按具体动物类型咨询专业兽医。',
     updatedAt: DateTime(2026, 7, 15),
@@ -699,13 +699,13 @@ final mockGuides = <GuideArticle>[
   ),
   GuideArticle(
     id: 'guide-small-night',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.rodent,
     categoryId: 'small-diet',
-    title: '夜行小宠的安静观察法',
+    title: '夜行鼠类的安静观察法',
     summary: '把称重、进食和活动记录放到合适时段，减少白天打扰。',
     content:
         '## 选择动物自然清醒的时段\n\n'
-        '仓鼠等夜行或晨昏活动的小宠，白天长时间休息并不一定代表异常。把称重、进食检查和互动安排在自然苏醒后，更容易看到真实状态，也能减少被反复唤醒的压力。\n\n'
+        '仓鼠等夜行或晨昏活动的鼠类，白天长时间休息并不一定代表异常。把称重、进食检查和互动安排在自然苏醒后，更容易看到真实状态，也能减少被反复唤醒的压力。\n\n'
         '## 安静观察步骤\n\n'
         '1. 傍晚先远距离观察是否按平常时间离巢、整理毛发和探索。\n'
         '2. 在相近时段检查食物、水和排泄，并记录明显变化。\n'
@@ -716,7 +716,7 @@ final mockGuides = <GuideArticle>[
         '- 夜间保持正常明暗节律，不用持续强光照射观察。\n'
         '- 多只动物的管理方式应依据具体物种，不自行混养。\n\n'
         '## 什么时候需要关注\n\n'
-        '若在通常活跃时段持续不出巢，并伴随拒食、体重下降、呼吸异常、腹泻或行动困难，应减少抓握、保留观察记录，并尽快联系熟悉该类小宠的专业兽医。',
+        '若在通常活跃时段持续不出巢，并伴随拒食、体重下降、呼吸异常、腹泻或行动困难，应减少抓握、保留观察记录，并尽快联系熟悉该类鼠类的专业兽医。',
     updatedAt: DateTime(2026, 7, 12),
     coverColorValue: 0xFFD8B895,
     tags: const ['作息', '观察'],
@@ -740,6 +740,7 @@ const quickActionsBySpecies = <PetSpecies, List<String>>{
   PetSpecies.bird: ['喂食', '饮水', '鸟笼清洁', '换羽', '体重'],
   PetSpecies.aquatic: ['喂食', '水温', '换水', '水质', '鱼缸清洁'],
   PetSpecies.reptile: ['喂食', '温度', '湿度', '蜕皮', '灯具检查'],
-  PetSpecies.smallPet: ['喂食', '饮水', '笼舍清洁', '体重', '活动情况'],
-  PetSpecies.other: ['日常', '饮水', '体重', '健康', '照片'],
+  PetSpecies.turtle: ['喂食', '环境温度', '清洁', '体重', '活动观察'],
+  PetSpecies.rodent: ['喂食', '饮水', '笼舍清洁', '体重', '活动情况'],
+  PetSpecies.other: ['日常', '饮水', '体重', '健康', '活动观察'],
 };

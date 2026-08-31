@@ -50,6 +50,7 @@ class PetRowMapper {
       updatedAt: row.updatedAt.toLocal(),
       deletedAt: row.deletedAt?.toLocal(),
       operationId: row.operationId,
+      avatarMediaId: row.avatarMediaId,
     );
   }
 
@@ -77,6 +78,7 @@ class PetRowMapper {
       updatedAt: pet.updatedAt.toUtc(),
       deletedAt: pet.deletedAt?.toUtc(),
       operationId: operationId ?? pet.operationId,
+      avatarMediaId: pet.avatarMediaId,
     );
   }
 
@@ -132,6 +134,10 @@ class PetRowMapper {
   }
 
   PetSpecies _decodeSpecies(String value, String entityId) {
+    // 旧版“小型宠物”并非稳定分类。保留旧档案，且不做破坏性迁移。
+    if (value == 'small_pet') {
+      return PetSpecies.other;
+    }
     for (final species in PetSpecies.values) {
       if (species.code == value) {
         return species;

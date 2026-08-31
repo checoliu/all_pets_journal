@@ -116,7 +116,8 @@ extension PetSpeciesBreedLabels on PetSpecies {
     PetSpecies.bird => '鸟类种类',
     PetSpecies.aquatic => '水族种类或品系',
     PetSpecies.reptile => '爬宠种类或形态',
-    PetSpecies.smallPet => '小宠种类或品种',
+    PetSpecies.turtle => '乌龟种类',
+    PetSpecies.rodent => '鼠类种类或品种',
     PetSpecies.other => '具体种类',
   };
 
@@ -126,7 +127,8 @@ extension PetSpeciesBreedLabels on PetSpecies {
     PetSpecies.bird => '选择鸟类种类',
     PetSpecies.aquatic => '选择水族种类',
     PetSpecies.reptile => '选择爬宠种类',
-    PetSpecies.smallPet => '选择小宠种类',
+    PetSpecies.turtle => '选择乌龟种类',
+    PetSpecies.rodent => '选择鼠类种类',
     PetSpecies.other => '选择具体种类',
   };
 }

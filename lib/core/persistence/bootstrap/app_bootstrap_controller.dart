@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database_backup_service.dart';
 import '../database_exceptions.dart';
-import '../database_reset_service.dart';
+import '../local_data_clear_service.dart';
 import '../persistence_providers.dart';
 import 'app_bootstrap_state.dart';
 import 'example_data_import_service.dart';
@@ -76,9 +76,13 @@ class AppBootstrapController extends Notifier<AppBootstrapState> {
     return imported;
   }
 
-  Future<void> clearLocalData() async {
-    await DatabaseResetService(ref.read(appDatabaseProvider)).clearC11Data();
+  Future<LocalDataClearResult> clearLocalData() async {
+    final result = await LocalDataClearService(
+      ref.read(appDatabaseProvider),
+      ref.read(mediaStorageServiceProvider),
+    ).clear();
     await refreshAfterDataChange();
+    return result;
   }
 
   Future<void> preserveDiagnosticAndRebuild() async {
@@ -148,6 +152,8 @@ class AppBootstrapController extends Notifier<AppBootstrapState> {
 
   void _invalidateDatabaseDependencies() {
     ref.invalidate(petRepositoryProvider);
+    ref.invalidate(mediaAssetRepositoryProvider);
+    ref.invalidate(petAvatarBytesProvider);
     ref.invalidate(userPreferenceRepositoryProvider);
     ref.invalidate(appMetadataRepositoryProvider);
     ref.invalidate(petsProvider);

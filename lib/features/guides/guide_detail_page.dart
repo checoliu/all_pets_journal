@@ -7,7 +7,7 @@ import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_tag.dart';
-import '../../core/widgets/pet_avatar.dart';
+import '../../core/widgets/pet_species_icon.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
@@ -48,8 +48,8 @@ class GuideDetailPage extends ConsumerWidget {
                       color: Color(guide.coverColorValue),
                       borderRadius: AppRadius.large,
                     ),
-                    child: Icon(
-                      PetAvatar.iconFor(guide.species),
+                    child: PetSpeciesIcon(
+                      species: guide.species,
                       size: 86,
                       color: AppColors.ink.withValues(alpha: 0.62),
                     ),

@@ -356,7 +356,7 @@ final petBreedOptions = <PetBreedOption>[
   ),
   _option(
     id: 'small-pet-syrian-hamster',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.rodent,
     displayName: '金丝熊',
     standardChineseName: '叙利亚仓鼠',
     scientificName: 'Mesocricetus auratus',
@@ -369,7 +369,7 @@ final petBreedOptions = <PetBreedOption>[
   ),
   _option(
     id: 'small-pet-guinea-pig',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.rodent,
     displayName: '荷兰猪',
     standardChineseName: '豚鼠',
     scientificName: 'Cavia porcellus',
@@ -382,7 +382,7 @@ final petBreedOptions = <PetBreedOption>[
   ),
   _option(
     id: 'small-pet-lop-rabbit',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.other,
     displayName: '垂耳兔',
     standardChineseName: '家兔垂耳类型',
     scientificName: 'Oryctolagus cuniculus domesticus',
@@ -395,7 +395,7 @@ final petBreedOptions = <PetBreedOption>[
   ),
   _option(
     id: 'small-pet-chinchilla',
-    species: PetSpecies.smallPet,
+    species: PetSpecies.other,
     displayName: '龙猫',
     standardChineseName: '毛丝鼠',
     scientificName: 'Chinchilla lanigera',

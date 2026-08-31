@@ -5,7 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/pet_avatar.dart';
+import '../../core/widgets/pet_species_icon.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../models/pet.dart';
 
@@ -20,7 +20,9 @@ class PetSpeciesPage extends StatelessWidget {
     PetSpecies.bird,
     PetSpecies.aquatic,
     PetSpecies.reptile,
-    PetSpecies.smallPet,
+    PetSpecies.turtle,
+    PetSpecies.rodent,
+    PetSpecies.other,
   ];
 
   @override
@@ -66,8 +68,9 @@ class PetSpeciesPage extends StatelessWidget {
                               CircleAvatar(
                                 radius: 28,
                                 backgroundColor: _colorFor(species),
-                                child: Icon(
-                                  PetAvatar.iconFor(species),
+                                child: PetSpeciesIcon(
+                                  species: species,
+                                  semanticLabel: '${species.label}图标',
                                   color: AppColors.ink,
                                 ),
                               ),
@@ -103,7 +106,8 @@ class PetSpeciesPage extends StatelessWidget {
     PetSpecies.bird => const Color(0xFFF4D98B),
     PetSpecies.aquatic => const Color(0xFF9CCED8),
     PetSpecies.reptile => const Color(0xFFB8D5A3),
-    PetSpecies.smallPet => const Color(0xFFDDBA90),
+    PetSpecies.turtle => const Color(0xFFA9C9A2),
+    PetSpecies.rodent => const Color(0xFFDDBA90),
     PetSpecies.other => AppColors.cream,
   };
 }

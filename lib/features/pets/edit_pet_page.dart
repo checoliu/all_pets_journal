@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/persistence/persistence_providers.dart'
+    show petAvatarBytesProvider;
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_choice.dart';
+import '../../core/widgets/app_destructive_confirmation.dart';
+import '../../core/widgets/app_feedback.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
@@ -14,6 +18,9 @@ import '../../data/mock/pet_breed_options.dart';
 import '../../models/pet.dart';
 import '../../models/pet_breed_option.dart';
 import 'pet_detail_choices.dart';
+import 'media/pending_pet_photo.dart';
+import 'media/pet_photo_picker.dart';
+import 'profile_draft/pet_photo_setup_card.dart';
 import 'services/pet_weight_parser.dart';
 
 class EditPetPage extends ConsumerWidget {
@@ -69,7 +76,11 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
   late DateTime? _arrivalDate;
   late bool _breedIsCustom;
   bool _isSubmitting = false;
+  bool _isPickingPhoto = false;
+  bool _removeExistingPhoto = false;
   String? _submitError;
+  String? _photoError;
+  PendingPetPhoto? _replacementPhoto;
 
   @override
   void initState() {
@@ -196,6 +207,8 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
             operationId:
                 'pet-edit-${_originalPet.id}-${now.microsecondsSinceEpoch}',
             pet: updatedPet.copyWith(updatedAt: now),
+            replacementPhoto: _replacementPhoto,
+            removePhoto: _removeExistingPhoto && _replacementPhoto == null,
           );
     } on Object {
       if (!mounted) {
@@ -210,40 +223,55 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
     if (!mounted) {
       return;
     }
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('已保存宠物资料'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    showAppSuccessFeedback(context, '已保存宠物资料');
     context.pop(saved);
+  }
+
+  Future<void> _pickPhoto() async {
+    if (_isPickingPhoto || _isSubmitting) return;
+    setState(() {
+      _isPickingPhoto = true;
+      _photoError = null;
+    });
+    try {
+      final selected = await ref
+          .read(petPhotoActionServiceProvider)
+          .selectPhoto();
+      if (!mounted) return;
+      setState(() {
+        _isPickingPhoto = false;
+        if (selected != null) {
+          _replacementPhoto = selected;
+          _removeExistingPhoto = false;
+        }
+      });
+    } on PetPhotoPickerException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isPickingPhoto = false;
+        _photoError = error.message;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _isPickingPhoto = false;
+        _photoError = '照片没有读取成功，请换一张重试';
+      });
+    }
   }
 
   Future<void> _deletePet() async {
     if (_isSubmitting) {
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDestructiveConfirmation(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('删除宠物档案？'),
-        content: Text(
-          '将从本机删除“${_originalPet.name}”的宠物档案。此操作不会伪装成清除了尚未持久化的演示记录。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('确认删除'),
-          ),
-        ],
-      ),
+      title: '删除宠物档案？',
+      description:
+          '将对“${_originalPet.name}”执行本地软删除：档案从日常界面隐藏，关联提醒停用，待完成照护任务取消。已完成的照护事实和历史记录不会被伪造或撤销。',
+      confirmationPhrase: '本人确定删除此档案',
+      actionLabel: '删除此档案',
+      affectedItems: [_originalPet.name],
     );
     if (confirmed != true || !mounted) {
       return;
@@ -276,6 +304,12 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
 
   @override
   Widget build(BuildContext context) {
+    final storedBytes = _originalPet.avatarMediaId == null
+        ? null
+        : ref.watch(petAvatarBytesProvider(_originalPet.avatarMediaId)).value;
+    final existingImage = _removeExistingPhoto || storedBytes == null
+        ? null
+        : MemoryImage(storedBytes);
     return Scaffold(
       key: const Key('edit-pet-page'),
       appBar: AppBar(
@@ -304,6 +338,31 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
                   '正在编辑 ${_originalPet.name}，保存后会更新原档案。',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              PetPhotoSetupCard(
+                sectionKey: const Key('edit-pet-photo-section'),
+                petName: _nameController.text.trim().isEmpty
+                    ? _originalPet.name
+                    : _nameController.text.trim(),
+                title: '宠物照片',
+                description:
+                    ref.watch(petPhotoActionServiceProvider).isSupported
+                    ? '使用真实照片作为它的身份主视觉。更换时会先保存新照片，再安全清理旧副本。'
+                    : '当前 Web 版本暂不支持更换本地照片。',
+                photo: _replacementPhoto,
+                existingImage: existingImage,
+                isPicking: _isPickingPhoto,
+                pickerSupported: ref
+                    .watch(petPhotoActionServiceProvider)
+                    .isSupported,
+                errorMessage: _photoError,
+                onPick: _pickPhoto,
+                onRemove: () => setState(() {
+                  _replacementPhoto = null;
+                  _removeExistingPhoto = _originalPet.avatarMediaId != null;
+                  _photoError = null;
+                }),
               ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(

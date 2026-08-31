@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/app_time_picker.dart';
 import '../../../models/pet_record.dart';
 import '../../../models/weight_unit.dart';
 import '../../../core/persistence/mappers/pet_record_row_mapper.dart';
@@ -37,12 +38,10 @@ final recordDatePickerProvider = Provider<RecordDatePicker>((ref) {
 });
 
 final recordTimePickerProvider = Provider<RecordTimePicker>((ref) {
-  return (context, initialTime) => showTimePicker(
+  return (context, initialTime) => showAppTimePicker(
     context: context,
     initialTime: initialTime,
-    helpText: '选择发生时间',
-    cancelText: '取消',
-    confirmText: '确定',
+    title: '选择发生时间',
   );
 });
 

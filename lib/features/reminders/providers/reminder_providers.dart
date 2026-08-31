@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/app_time_picker.dart';
 import '../../../core/persistence/mappers/care_task_row_mapper.dart';
 import '../../../core/persistence/mappers/reminder_row_mapper.dart';
 import '../../../core/persistence/local_actor_identity_service.dart';
@@ -35,12 +36,10 @@ final reminderDatePickerProvider = Provider<ReminderDatePicker>((ref) {
 });
 
 final reminderTimePickerProvider = Provider<ReminderTimePicker>((ref) {
-  return (context, initialTime) => showTimePicker(
+  return (context, initialTime) => showAppTimePicker(
     context: context,
     initialTime: initialTime,
-    helpText: '选择提醒时间',
-    cancelText: '取消',
-    confirmText: '确定',
+    title: '选择提醒时间',
   );
 });
 

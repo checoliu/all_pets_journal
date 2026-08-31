@@ -34,7 +34,9 @@ Future<void> _openBreedSelector(
   Size size = const Size(390, 844),
 }) async {
   await _pumpAddPet(tester, speciesCode: speciesCode, size: size);
-  await tester.tap(find.byKey(const Key('pet-breed-field')));
+  final breedField = find.byKey(const Key('pet-breed-field'));
+  await tester.ensureVisible(breedField);
+  await tester.tap(breedField);
   await tester.pumpAndSettle();
   expect(find.byKey(const Key('pet-breed-selector-page')), findsOneWidget);
 }
@@ -88,7 +90,8 @@ void main() {
     expect(_regularOptionsFor(PetSpecies.bird), isEmpty);
     expect(_regularOptionsFor(PetSpecies.reptile), isEmpty);
     expect(_regularOptionsFor(PetSpecies.aquatic).length, 3);
-    expect(_regularOptionsFor(PetSpecies.smallPet).length, 3);
+    expect(_regularOptionsFor(PetSpecies.rodent).length, 2);
+    expect(_regularOptionsFor(PetSpecies.other).length, 1);
   });
 
   test('常用名、标准名和英文名分别保存且可共同搜索', () {
@@ -154,7 +157,8 @@ void main() {
     expect(PetSpecies.bird.breedFieldLabel, '鸟类种类');
     expect(PetSpecies.aquatic.breedFieldLabel, '水族种类或品系');
     expect(PetSpecies.reptile.breedFieldLabel, '爬宠种类或形态');
-    expect(PetSpecies.smallPet.breedFieldLabel, '小宠种类或品种');
+    expect(PetSpecies.turtle.breedFieldLabel, '乌龟种类');
+    expect(PetSpecies.rodent.breedFieldLabel, '鼠类种类或品种');
     expect(PetSpecies.other.breedFieldLabel, '具体种类');
   });
 

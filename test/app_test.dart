@@ -69,9 +69,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('calendar-page')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('nav-guides')));
+    await tester.tap(find.byKey(const Key('nav-ai')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('guides-page')), findsOneWidget);
+    expect(find.byKey(const Key('ai-page')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('nav-profile')));
     await tester.pumpAndSettle();
@@ -115,20 +115,21 @@ void main() {
     expect(find.byKey(const Key('pet-species-page')), findsOneWidget);
   });
 
-  testWidgets('攻略根据当前宠物物种严格过滤', (tester) async {
+  testWidgets('小万入口不伪造已读取当前宠物的回复', (tester) async {
     await _pumpApp(tester);
 
     await tester.tap(find.byKey(const Key('pet-switch-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pet-option-pet-bird')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('nav-guides')));
+    await tester.tap(find.byKey(const Key('nav-ai')));
     await tester.pumpAndSettle();
 
-    expect(find.text('鸟类'), findsWidgets);
-    expect(find.text('鸟笼清洁的轻量日程'), findsOneWidget);
-    expect(find.text('让猫咪更愿意喝水的环境布置'), findsNothing);
-    expect(find.text('夏季散步的时间与地面检查'), findsNothing);
+    expect(find.byKey(const Key('ai-page')), findsOneWidget);
+    expect(find.text('小万还在准备中'), findsOneWidget);
+    expect(find.textContaining('已经了解'), findsNothing);
+    expect(find.textContaining('鹦鹉'), findsNothing);
+    expect(find.byKey(const Key('ai-send-button')), findsOneWidget);
   });
 
   testWidgets('主要页面可以打开并返回', (tester) async {
@@ -200,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byKey(const Key('nav-guides')));
+    await tester.tap(find.byKey(const Key('nav-ai')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 

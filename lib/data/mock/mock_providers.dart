@@ -21,6 +21,7 @@ export '../../core/persistence/persistence_providers.dart'
         inAppRemindersEnabledProvider,
         petByIdProvider,
         petMutationProvider,
+        petPhotoActionServiceProvider,
         petRepositoryProvider,
         petsProvider,
         userPreferenceControllerProvider,
@@ -149,6 +150,7 @@ final currentQuickActionsProvider = Provider<List<String>>((ref) {
       quickActionsBySpecies[PetSpecies.other]!;
 });
 
+// Guide 已从主产品表面移除；以下 Provider 暂供遗留静态内容代码与测试使用。
 final filteredGuidesProvider = Provider<List<GuideArticle>>((ref) {
   final species = ref.watch(currentPetProvider)?.species;
   if (species == null) {

@@ -9,13 +9,16 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/pet_avatar.dart';
+import '../../core/widgets/pet_species_icon.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
 import '../../models/pet_breed_option.dart';
 import 'pet_detail_choices.dart';
+import 'media/pending_pet_photo.dart';
+import 'media/pet_photo_picker.dart';
+import 'profile_draft/pet_photo_setup_card.dart';
 import 'services/pet_weight_parser.dart';
 
 class AddPetPage extends ConsumerStatefulWidget {
@@ -40,7 +43,10 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
   DateTime? _arrivalDate;
   bool _breedIsCustom = false;
   bool _isSubmitting = false;
+  bool _isPickingPhoto = false;
   String? _submitError;
+  String? _photoError;
+  PendingPetPhoto? _selectedPhoto;
 
   PetSpecies get _species => PetSpecies.values.firstWhere(
     (value) => value.code == widget.speciesCode,
@@ -54,7 +60,8 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
       _unit = PetManagementUnit.aquarium;
     } else if (_species == PetSpecies.bird ||
         _species == PetSpecies.reptile ||
-        _species == PetSpecies.smallPet) {
+        _species == PetSpecies.turtle ||
+        _species == PetSpecies.rodent) {
       _unit = PetManagementUnit.enclosure;
     }
     for (final field in _extraFields(_species)) {
@@ -116,6 +123,7 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
             pet: pet,
             setAsCurrent:
                 widget.origin == 'switcher' || widget.origin == 'first-launch',
+            photo: _selectedPhoto,
           );
     } on Object {
       created = null;
@@ -134,6 +142,36 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
       context.pop(created);
     } else {
       context.go(widget.origin == 'manage' ? '/pets/manage' : '/home');
+    }
+  }
+
+  Future<void> _pickPhoto() async {
+    if (_isPickingPhoto || _isSubmitting) return;
+    setState(() {
+      _isPickingPhoto = true;
+      _photoError = null;
+    });
+    try {
+      final selected = await ref
+          .read(petPhotoActionServiceProvider)
+          .selectPhoto();
+      if (!mounted) return;
+      setState(() {
+        _isPickingPhoto = false;
+        if (selected != null) _selectedPhoto = selected;
+      });
+    } on PetPhotoPickerException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isPickingPhoto = false;
+        _photoError = error.message;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _isPickingPhoto = false;
+        _photoError = '照片没有读取成功，请换一张重试';
+      });
     }
   }
 
@@ -201,10 +239,38 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
                 trailing: CircleAvatar(
                   radius: 30,
                   backgroundColor: AppColors.orangeSoft,
-                  child: Icon(PetAvatar.iconFor(_species)),
+                  child: PetSpeciesIcon(
+                    species: _species,
+                    semanticLabel: '${_species.label}图标',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
+              PetPhotoSetupCard(
+                photo: _selectedPhoto,
+                isPicking: _isPickingPhoto,
+                pickerSupported: ref
+                    .watch(petPhotoActionServiceProvider)
+                    .isSupported,
+                errorMessage: _photoError,
+                onPick: _pickPhoto,
+                onRemove: () => setState(() {
+                  _selectedPhoto = null;
+                  _photoError = null;
+                }),
+                onPreview: () async {
+                  final selected = await context.push<PendingPetPhoto>(
+                    '/pets/profile-draft-preview',
+                    extra: _selectedPhoto,
+                  );
+                  if (!mounted || selected == null) return;
+                  setState(() {
+                    _selectedPhoto = selected;
+                    _photoError = null;
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -434,7 +500,8 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
     PetSpecies.bird => ['飞行状态', '居住方式', '饮食类型'],
     PetSpecies.aquatic => ['水体类型', '缸体体积', '目标温度', '过滤方式'],
     PetSpecies.reptile => ['饲养箱类型', '目标温度', '目标湿度'],
-    PetSpecies.smallPet => ['居住方式', '垫材类型', '饮食类型'],
+    PetSpecies.turtle => ['居住环境', '目标温度', '水体或垫材'],
+    PetSpecies.rodent => ['居住方式', '垫材类型', '饮食类型'],
     PetSpecies.other => ['生活环境'],
   };
 
@@ -444,7 +511,8 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
     PetSpecies.bird => 0xFFF4D98B,
     PetSpecies.aquatic => 0xFF9CCED8,
     PetSpecies.reptile => 0xFFB8D5A3,
-    PetSpecies.smallPet => 0xFFDDBA90,
+    PetSpecies.turtle => 0xFFA9C9A2,
+    PetSpecies.rodent => 0xFFDDBA90,
     PetSpecies.other => 0xFFE6DDD2,
   };
 }

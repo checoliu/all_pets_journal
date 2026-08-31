@@ -135,6 +135,7 @@ class _V1FixtureDatabase extends AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
       await migrator.createTable(appMetadataEntries);
+      await migrator.createTable(mediaAssets);
       await migrator.createTable(pets);
       await migrator.createTable(userPreferenceEntries);
     },
@@ -265,7 +266,7 @@ void main() {
     });
   });
 
-  test('v1 文件库真实迁移到 v2 且保留原数据', () async {
+  test('旧版文件库迁移到当前 schema 且保留原数据', () async {
     final directory = await Directory.systemTemp.createTemp('all-pets-v1-v2-');
     addTearDown(() => directory.delete(recursive: true));
     final file = File('${directory.path}/migration.sqlite');
@@ -303,7 +304,7 @@ void main() {
     final v2 = AppDatabase(NativeDatabase(file));
     addTearDown(v2.close);
     await v2.verifyOpen();
-    expect(v2.schemaVersion, 2);
+    expect(v2.schemaVersion, 3);
     expect(await _count(v2, 'pets'), 2);
     expect(
       (await v2.select(v2.pets).get()).where((row) => row.deletedAt != null),

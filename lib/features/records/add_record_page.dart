@@ -7,6 +7,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_choice.dart';
+import '../../core/widgets/app_feedback.dart';
 import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/demo_data_notice.dart';
@@ -123,15 +124,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
       _showMessage('保存失败，请稍后重试');
       return;
     }
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('本次记录已添加'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    showAppSuccessFeedback(context, '本次记录已添加');
     if (context.canPop()) {
       context.pop(record);
     } else {

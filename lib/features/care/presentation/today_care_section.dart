@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_choice.dart';
+import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../data/mock/mock_providers.dart';
 import '../../../models/care_task.dart';
@@ -130,9 +131,7 @@ class TodayCareSection extends ConsumerWidget {
   }
 
   void _showCareSuccess(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppSuccessFeedback(context, message);
   }
 }
 

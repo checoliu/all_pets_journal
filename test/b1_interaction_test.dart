@@ -617,22 +617,27 @@ void main() {
     expect(find.byKey(const Key('app-choice-sheet')), findsOneWidget);
   });
 
-  testWidgets('勾选提醒完成后不出现成功 SnackBar', (tester) async {
+  testWidgets('完成关联照护任务后显示统一轻量成功提示', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/reminders');
-    final checkbox = find.byKey(const Key('reminder-checkbox-reminder-cat-1'));
+    final complete = find.byKey(
+      const Key('complete-reminder-task-reminder-cat-1'),
+    );
 
-    await tester.tap(checkbox);
+    await tester.tap(complete);
     await tester.pumpAndSettle();
 
-    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byKey(const Key('app-success-feedback')), findsOneWidget);
+    expect(find.text('已完成关联照护任务'), findsOneWidget);
   });
 
   testWidgets('完成提醒标题显示删除线和弱化状态', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/reminders');
-    final checkbox = find.byKey(const Key('reminder-checkbox-reminder-cat-1'));
-    await tester.tap(checkbox);
+    final complete = find.byKey(
+      const Key('complete-reminder-task-reminder-cat-1'),
+    );
+    await tester.tap(complete);
     await tester.pumpAndSettle();
     final style = tester.widget<AnimatedDefaultTextStyle>(
       find.byKey(const Key('reminder-title-style-reminder-cat-1')),
@@ -641,35 +646,50 @@ void main() {
     expect(style.style.decoration, TextDecoration.lineThrough);
   });
 
-  testWidgets('提醒完成后待完成和已完成计数立即更新', (tester) async {
+  testWidgets('提醒关联照护任务完成计数立即更新', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/reminders');
-    expect(find.text('待完成 2'), findsOneWidget);
-    expect(find.text('已完成 0'), findsOneWidget);
+    expect(find.text('提醒 2'), findsOneWidget);
+    expect(find.text('关联任务已完成 0'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('reminder-checkbox-reminder-cat-1')));
+    await tester.tap(
+      find.byKey(const Key('complete-reminder-task-reminder-cat-1')),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('待完成 1'), findsOneWidget);
-    expect(find.text('已完成 1'), findsOneWidget);
+    expect(find.text('提醒 2'), findsOneWidget);
+    expect(find.text('关联任务已完成 1'), findsOneWidget);
   });
 
   testWidgets('已完成的提醒照护事实不允许直接撤销', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/reminders');
-    final checkbox = find.byKey(const Key('reminder-checkbox-reminder-cat-1'));
-    await tester.tap(checkbox);
+    final initialTask = container
+        .read(careLoopProvider)
+        .tasks
+        .firstWhere((task) => task.sourceReminderId == 'reminder-cat-1');
+    final complete = find.byKey(
+      const Key('complete-reminder-task-reminder-cat-1'),
+    );
+    await tester.tap(complete);
     await tester.pumpAndSettle();
-    await tester.tap(checkbox);
+    final completionCount = container.read(careLoopProvider).completions.length;
+    final duplicateResult = await container
+        .read(careLoopProvider.notifier)
+        .completeTaskPersisted(taskId: initialTask.id);
     await tester.pumpAndSettle();
     final style = tester.widget<AnimatedDefaultTextStyle>(
       find.byKey(const Key('reminder-title-style-reminder-cat-1')),
     );
 
     expect(style.style.decoration, TextDecoration.lineThrough);
-    expect(find.text('待完成 1'), findsOneWidget);
-    expect(find.text('已完成 1'), findsOneWidget);
-    expect(find.text('已完成的照护事实不能直接撤销'), findsOneWidget);
+    expect(duplicateResult.outcome, CareActionOutcome.alreadyResolved);
+    expect(
+      container.read(careLoopProvider).completions,
+      hasLength(completionCount),
+    );
+    expect(complete, findsNothing);
+    expect(find.byTooltip('关联照护任务已完成，完成事实不可撤销'), findsOneWidget);
   });
 
   testWidgets('提醒完成事实只写入 CareTask 与 CareCompletion', (tester) async {
@@ -682,7 +702,9 @@ void main() {
         .completions
         .length;
 
-    await tester.tap(find.byKey(const Key('reminder-checkbox-reminder-cat-1')));
+    await tester.tap(
+      find.byKey(const Key('complete-reminder-task-reminder-cat-1')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('无法完成对应照护任务，请重试'), findsNothing);
@@ -697,14 +719,16 @@ void main() {
     final repository = _MutableReminderRepository(mockReminders);
     final container = _container(reminderRepository: repository);
     await _pump(tester, container, initialLocation: '/reminders');
-    final checkbox = find.byKey(const Key('reminder-checkbox-reminder-cat-1'));
+    final complete = find.byKey(
+      const Key('complete-reminder-task-reminder-cat-1'),
+    );
     final initialCompletionCount = container
         .read(careLoopProvider)
         .completions
         .length;
 
-    await tester.tap(checkbox);
-    await tester.tap(checkbox, warnIfMissed: false);
+    await tester.tap(complete);
+    await tester.tap(complete, warnIfMissed: false);
     await tester.pumpAndSettle();
 
     expect(repository.upsertCalls, 0);

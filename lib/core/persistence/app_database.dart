@@ -5,6 +5,7 @@ import 'database_constants.dart';
 import 'tables/app_metadata_table.dart';
 import 'tables/care_completions_table.dart';
 import 'tables/care_tasks_table.dart';
+import 'tables/media_assets_table.dart';
 import 'tables/pet_records_table.dart';
 import 'tables/pets_table.dart';
 import 'tables/reminders_table.dart';
@@ -15,6 +16,7 @@ part 'app_database.g.dart';
 @DriftDatabase(
   tables: [
     AppMetadataEntries,
+    MediaAssets,
     Pets,
     UserPreferenceEntries,
     PetRecords,
@@ -108,6 +110,34 @@ Future<void> runAppDatabaseMigration({
       await database.customStatement(statement);
     }
   }
+  if (from < 3 && to >= 3) {
+    if (!await _tableExists(database, 'media_assets')) {
+      await migrator.createTable(database.mediaAssets);
+    }
+    if (!await _columnExists(database, 'pets', 'avatar_media_id')) {
+      await migrator.addColumn(database.pets, database.pets.avatarMediaId);
+    }
+  }
+}
+
+Future<bool> _tableExists(AppDatabase database, String table) async {
+  final row = await database
+      .customSelect(
+        'SELECT 1 AS present FROM sqlite_master '
+        'WHERE type = ? AND name = ? LIMIT 1',
+        variables: [Variable('table'), Variable(table)],
+      )
+      .getSingleOrNull();
+  return row != null;
+}
+
+Future<bool> _columnExists(
+  AppDatabase database,
+  String table,
+  String column,
+) async {
+  final rows = await database.customSelect('PRAGMA table_info($table)').get();
+  return rows.any((row) => row.read<String>('name') == column);
 }
 
 const _v2IndexStatements = <String>[

@@ -1,7 +1,8 @@
 const appDatabaseName = 'all_pets_journal';
 const appDatabaseFileName = '$appDatabaseName.sqlite';
 const databaseBackupDirectoryName = 'database_backups';
-const appDatabaseSchemaVersion = 2;
+const appDatabaseSchemaVersion = 3;
+const managedPetMediaDirectoryName = 'pet_media';
 const speciesDetailsSchemaVersion = 1;
 const schemaSeedVersion = 1;
 

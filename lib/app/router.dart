@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/ai/presentation/ai_page.dart';
 import '../features/authentication/auth_page.dart';
 import '../features/calendar/calendar_page.dart';
 import '../features/care/presentation/care_history_page.dart';
-import '../features/guides/guide_detail_page.dart';
-import '../features/guides/guides_page.dart';
 import '../features/home/home_page.dart';
 import '../features/onboarding/splash_page.dart';
 import '../features/onboarding/first_launch_page.dart';
@@ -16,6 +15,8 @@ import '../features/pets/edit_pet_page.dart';
 import '../features/pets/pet_breed_selector_page.dart';
 import '../features/pets/pet_profile_page.dart';
 import '../features/pets/pet_species_page.dart';
+import '../features/pets/profile_draft/pet_profile_draft_review_page.dart';
+import '../features/pets/media/pending_pet_photo.dart';
 import '../features/profile/profile_page.dart';
 import '../features/records/add_record_page.dart';
 import '../features/reminders/reminders_page.dart';
@@ -78,6 +79,12 @@ final appRouterProvider = Provider.family<GoRouter, String>((
             builder: (context, state) => const PetProfilePage(),
           ),
           GoRoute(
+            path: '/pets/profile-draft-preview',
+            builder: (context, state) => PetProfileDraftReviewPage(
+              initialPhoto: state.extra as PendingPetPhoto?,
+            ),
+          ),
+          GoRoute(
             path: '/pets/:petId/edit',
             builder: (context, state) =>
                 EditPetPage(petId: state.pathParameters['petId']!),
@@ -98,11 +105,6 @@ final appRouterProvider = Provider.family<GoRouter, String>((
           GoRoute(
             path: '/care/history',
             builder: (context, state) => const CareHistoryPage(),
-          ),
-          GoRoute(
-            path: '/guides/:guideId',
-            builder: (context, state) =>
-                GuideDetailPage(guideId: state.pathParameters['guideId']!),
           ),
           StatefulShellRoute.indexedStack(
             builder: (context, state, navigationShell) =>
@@ -129,9 +131,9 @@ final appRouterProvider = Provider.family<GoRouter, String>((
               StatefulShellBranch(
                 routes: [
                   GoRoute(
-                    path: '/guides',
+                    path: '/ai',
                     pageBuilder: (context, state) =>
-                        const NoTransitionPage(child: GuidesPage()),
+                        const NoTransitionPage(child: AiPage()),
                   ),
                 ],
               ),
@@ -181,6 +183,7 @@ class _AppBootstrapGate extends ConsumerWidget {
     return location == '/first-launch' ||
         location == '/pets/select' ||
         location == '/pets/add' ||
-        location == '/pets/breeds';
+        location == '/pets/breeds' ||
+        location == '/pets/profile-draft-preview';
   }
 }

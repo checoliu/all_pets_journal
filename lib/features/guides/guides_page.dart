@@ -8,6 +8,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/pet_avatar.dart';
+import '../../core/widgets/pet_species_icon.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
@@ -160,8 +161,8 @@ class _GuideCard extends StatelessWidget {
                   ? const BorderRadius.vertical(top: Radius.circular(24))
                   : const BorderRadius.horizontal(left: Radius.circular(24)),
             ),
-            child: Icon(
-              PetAvatar.iconFor(guide.species),
+            child: PetSpeciesIcon(
+              species: guide.species,
               size: 52,
               color: AppColors.ink.withValues(alpha: 0.62),
             ),

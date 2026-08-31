@@ -15,13 +15,18 @@
 | Entity | 当前语义 | 关键关系 |
 | --- | --- | --- |
 | `Pet` | 一个宠物个体、群体、笼舍或鱼缸管理单元 | 属于一种 `Species`，可关联 `Breed`、记录、提醒与照护数据 |
-| `Species` | 猫、狗、鸟类、水族、爬宠、小宠或其他大类 | 驱动字段、快捷记录、提醒候选与攻略过滤，不直接生成医疗判断 |
+| `Species` | 猫、狗、鸟类、水族、爬宠、乌龟类、鼠类或其它大类 | 驱动字段、快捷记录与提醒候选，不直接生成医疗判断 |
 | `Breed` | 某物种下的审核白名单选项或当前宠物的自定义名称 | 常用名优先；法律状态与专业能力不能由自定义名称推导 |
 | `PetRecord` | 以 `recordId` 标识、属于且只属于一只宠物的已发生事实 | `occurredAt` 不等于录入时间；可来自用户添加或照护完成；D2 使用 Drift 持久化 |
 | `Reminder` | 以 `reminderId` 标识、属于且只属于一只宠物的计划意图 | 包含计划时间、重复规则、启停、重要和置顶；执行完成属于 `CareTask` / `CareCompletion`，不属于规则本身 |
 | `CareTask` | 以 `taskId` 标识的单次可执行照护实例 | 持久化状态为待完成、完成、跳过或取消；逾期由时间派生；与 `Reminder`、`CareCompletion`、`PetRecord` 可关联 |
 | `CareCompletion` | 以 `completionId` 标识的一次真实完成证据 | D2 中每个任务最多一条、每条记录最多关联一条 Completion；必须记录任务、宠物、`localActorId` 和完成时间 |
-| `Guide` | 按物种过滤的图文内容条目 | 内容状态决定能否声称经过审核或正式发布 |
+| `Guide` | 遗留的按物种过滤图文内容条目 | 已从主产品导航和普通用户入口移除；遗留代码仅待后续安全清理 |
+| `AiChatMessage` | 一条由用户或 AI 助手角色表达的对话消息 | A1 只定义稳定契约，不保存、不发送，也不创建伪助手消息 |
+| `AiConversation` | 一段可选绑定宠物的 AI 创作对话 | A1 为 `NOT_IMPLEMENTED`；未来上下文必须由用户明确选择宠物和记录 |
+| `XiaowanAttachmentDraft` | 一次小万 composer 页面生命周期内的本地照片草稿 | 只保留经验证的本地字节与媒体元数据；不创建 `MediaAsset`、不更改 `Pet.avatarMediaId`、不上传也不触发 AI |
+| `PetProfileDraft` | 从用户明确选择的照片产生、等待人工检查的宠物资料候选 | 与 `Pet` 严格分离；候选不能直接写入正式宠物档案，必须经过 Human Confirm |
+| `MediaAsset` | App 管理的一份本地用户媒体资产；P1 仅支持宠物头像图片 | `Pet.avatarMediaId` 可选引用一条资产；数据库只保存相对 `localStorageKey`，不保存系统 picker 临时路径或沙箱绝对路径 |
 
 计划不等于事实，提醒不等于完成，完成也不能自动伪造未经配置的健康事实。
 
@@ -48,7 +53,11 @@
 | `Reminder` | `PERSISTED` | `reminderRepositoryProvider` 生产默认使用 `DriftReminderRepository`，计划变更由 `ReminderSchedulingService` 协调 Task |
 | `CareTask` | `PERSISTED` | `careTaskRepositoryProvider` 生产默认使用 `DriftCareTaskRepository`；`overdue` 仍是读取时派生状态 |
 | `CareCompletion` | `PERSISTED` | `careCompletionRepositoryProvider` 生产默认使用 `DriftCareCompletionRepository`；写入只由 `CareTaskActionService` 的原子事务完成 |
-| Guide | `STATIC_DEMO` | 本地静态攻略按当前物种过滤，尚无正式来源、审核和发布治理链 |
+| Guide | `STATIC_DEMO` | 遗留静态内容仍随源码保留，但为 `REMOVED_FROM_PRIMARY_PRODUCT`，无主导航或普通用户路由 |
+| AI Conversation / Message / Request | `NOT_IMPLEMENTED` | A1 只有本地界面与 Dart 接口契约；无持久化、无网络请求、无模型响应 |
+| `XiaowanAttachmentDraft` | `IN_MEMORY` | 原生端可从系统相册选择并在 composer 本地预览；离开页面生命周期后不恢复，不写数据库或 App 管理媒体目录，Web 当前准确标记为不支持 |
+| Pet Photo / `MediaAsset` | `PERSISTED` | Schema v3 增加 `media_assets` 与 `Pet.avatarMediaId`；原生端把相册选择结果复制到 Application Support 下的 `pet_media/`，Web 当前不提供本地照片选择 |
+| `PetProfileDraft` | `NOT_IMPLEMENTED` | 当前只有 Domain contract 与标注为预览、不保存的 Review shell；无识别结果、无持久化 |
 | Calendar data | `DERIVED` | 由已持久化的记录、提醒与照护数据聚合；日历本身不重复存储 |
 | Care history | `DERIVED` | 从已持久化的 Task 终态与 Completion 完成事实派生，不是独立数据表 |
 
@@ -112,7 +121,7 @@
 
 禁止用户只输入标题，系统静默生成不可见的“一小时后”时间，再把它当作用户明确选择。提醒保存在当前设备；系统通知仍为 `NOT_IMPLEMENTED`。
 
-## 8. Guide Content State
+## 8. Legacy Guide Content State
 
 | State | 定义 |
 | --- | --- |
@@ -120,7 +129,7 @@
 | `REVIEWED_CONTENT` | 已记录来源、作者或审核者、适用范围、风险等级与复审时间，但未必正式发布 |
 | `PUBLISHED_CONTENT` | 经内容治理流程批准并在发布渠道正式提供的内容 |
 
-当前静态 Guide 是 `DEMO_CONTENT`。在没有真实来源、审核人、风险等级和正式治理记录前，不得显示为“万宠日记内容组正式发布”“已审核内容”或等价表述。健康和医疗相关内容不得冒充兽医诊断、治疗或处方。
+当前静态 Guide 是 `DEMO_CONTENT`，并已从主产品表面移除。遗留模型、Provider、页面与素材只为避免在无独立清理审查时破坏既有工作，不构成可用产品能力。在没有真实来源、审核人、风险等级和正式治理记录前，不得重新展示为“万宠日记内容组正式发布”“已审核内容”或等价表述。
 
 ## 9. Settings Semantics
 
@@ -151,7 +160,7 @@
 
 ## 11. Empty State Contract
 
-当最近记录、推荐攻略、提醒或其他集合为空时，合法空状态至少说明：
+当最近记录、提醒或其他集合为空时，合法空状态至少说明：
 
 1. **What happened**：当前没有什么；
 2. **Whether it is normal**：这是正常初始状态、筛选结果为空，还是加载异常；
@@ -177,7 +186,7 @@
 
 ### 13.1 Interactive Semantics
 
-可点击的 `AppCard`、Quick Action、Calendar Day、Guide Card 与 Navigation Tile 必须在辅助功能树中具有：
+可点击的 `AppCard`、Quick Action、Calendar Day、AI suggestion 与 Navigation Tile 必须在辅助功能树中具有：
 
 - 与可见内容一致的 label；
 - 正确的 button、selected、enabled 等状态；
@@ -282,3 +291,56 @@ WEB-P0 已完成隔离调查，当前状态为 `KNOWN_UPSTREAM_BLOCKER`，严重
 D2.1 已把 `PetRecord`、`Reminder`、`CareTask`、`CareCompletion` 的 identity、ownership、生命周期、稳定 enum、四表 Schema、原子完成事务、`localActorId`、删除、v1 → v2 migration 和验收边界集中定义在 [`D2_PERSISTENCE_CONTRACT.md`](D2_PERSISTENCE_CONTRACT.md)。D2 v2 不持久化 `photo` RecordType；当前 Demo 中暴露的“照片”选项必须等待后续图片 capability 和独立 migration。
 
 D2.2 已实现 Schema v2、Drift Repository、原子完成事务、提醒调度、Pet 删除协调和真实 v1 → v2 迁移测试，四个对象在 Native 边界内为 `PERSISTED`。WEB-P0 不阻止 D2 Native 实现，但 Web immediate reload durability 继续为 `BLOCKED_BY_WEB_P0`。
+
+## 20. 小万 / AI A1 Contract
+
+“小万”是万宠日记面向用户的宠物小助手品牌，内部 `Ai*` 技术命名可以保留。它不是健康诊断、医疗建议或第三方 AI 品牌客户端。A1 的能力状态为 `PRODUCT_SHELL / INTERFACE_ONLY`，真实 AI 后端为 `NOT_IMPLEMENTED`。
+
+核心契约：
+
+- `AiChatMessage` 以稳定 ID、`user` / `assistant` 角色、文本和创建时间表达消息；A1 不生成任何 assistant 消息。
+- `AiConversation` 可选关联一只宠物，但当前不持久化，也不自动读取宠物数据库。
+- `AiCreativeRequest` 只允许携带用户文字、模式、用户明确选择的 `petId` 与 `selectedRecordIds`；不得隐式扫描或上传全部记录。
+- `AiCreativeService` 以 `Stream<AiChatEvent>` 表达 started、text delta、completed 与 typed failed，A1 的实现只返回 `serviceNotConfigured`。
+- 正式调用边界必须为 Flutter App → 万宠日记 Backend → AI provider；客户端不得包含 provider secret 或直连 provider。
+- P1 允许用户主动选择一张照片形成 `XiaowanAttachmentDraft`，只用于当前 composer 预览；选择附件不等于上传、识别或发送。
+- `XiaowanAttachmentDraft` 与持久化的 Pet `MediaAsset` 是不同业务语义；不得将小万附件写入宠物头像或管理媒体。
+- 小万图片理解、上传和生成仍为后续能力；未来必须经由万宠 Backend 的 provider-neutral 边界，不得硬绑面向 Pet 建档的 `PetVisionClient`。
+- AI 生成内容未来也不得冒充兽医诊断、处方或确定性领域事实。
+
+## 21. Pet Identity Visual Invariant
+
+任何用于表示“某一只具体宠物”的主视觉必须遵守：
+
+1. 有用户真实照片时，显示该照片并使用 `BoxFit.cover` 做非破坏性显示裁剪；
+2. 没有照片时，显示中性相机/添加照片状态；
+3. 不得使用物种插画、爪印、抽象动物脸或随机图片假装是用户宠物；
+4. `PetSpeciesIcon` 只用于 taxonomy、物种选择、筛选和分类元数据，不承担具体 Pet identity；
+5. 照片加载或解码失败必须回到明确错误空态，不得换成虚构宠物图。
+
+`PetPortrait` 是具体宠物身份的统一渲染入口。Schema v3 已增加 `MediaAsset` 和可空的 `Pet.avatarMediaId`，原生端相册选择、App-controlled storage、添加、更换、移除及跨冷启动恢复属于 `REAL` 本地能力；照片仍为选填。选择后的图片在 Pet 保存前只属于 transient form state，取消添加不会建立永久资产。
+
+媒体生命周期不变量：新文件和元数据准备完成后才能切换 Pet 引用；数据库写入失败时尝试补偿清理；无法确认引用状态时不得删除文件；旧资产仅在确认无 Pet 引用后清理；Pet 软删除保留媒体；清除本地数据同时清理数据库和 `pet_media/`，文件清理失败必须显示部分失败。头像使用 `BoxFit.cover` 仅做显示裁剪，不修改用户 Photos Library 原图或 App 管理副本。
+
+当前未实现云端媒体、跨设备同步、缩略图流水线、照片裁剪、AI 识别与 EXIF 清理。`EXIF_SANITIZATION = FUTURE_PRIVACY_HARDENING`，不得声称已移除照片定位或相机元数据。
+
+## 22. PetProfileDraft Contract
+
+North Star 流程为：用户明确选择照片 → 万宠 Backend → vision-capable model → `PetProfileDraft` → 用户逐项检查与修改 → Human Confirm → 正式 Pet 保存流程。
+
+核心不变量：
+
+- `PetProfileDraft != Pet`；Draft 的物种、品种、毛色、年龄阶段和性别均是 candidate，不是事实；
+- 状态机为 `idle → analyzing → readyForReview → confirmed`，并允许 `failed` 与当前真实能力使用的 `unavailable`；本地 runtime 不伪造 analyzing 或 ready 结果；
+- 年龄只允许年龄阶段或估计范围，不能从单张照片伪造精确年龄、生日或月龄；
+- 品种必须表达“可能”或“暂时无法可靠判断”，允许用户修改；
+- 普通照片不能可靠判断性别时保持 `unknown`，由用户填写；
+- 不识别或输出疾病、诊断、治疗与处方；
+- confidence 面向用户只展示“较确定 / 可能 / 不确定 / 无法判断”，不展示伪精确百分比；
+- 只有 `readyForReview` 且 `humanConfirmed == true` 时才能将 Draft 标为 `confirmed`；确认 Draft 本身仍不直接插入 Pet。
+
+当前 Review 页面是 `PLACEHOLDER_WITH_REASON`，明确标注“功能预览 · 不会保存”。没有真实照片识别、上传、模型调用或自动建档。
+
+## 23. Guide Knowledge Layer Boundary
+
+Guide UI 继续为 `REMOVED_FROM_PRIMARY_PRODUCT`。遗留静态内容不再扩展，但其知识主题可以在完成来源、审核、风险、更新时间和版权治理后，成为未来 Knowledge Layer 的候选材料。RAG、检索、引用与基于 Pet context 的小万回答均为 `PLANNED / NOT_IMPLEMENTED`，不得直接把现有 Demo Guide 当作可信知识库。

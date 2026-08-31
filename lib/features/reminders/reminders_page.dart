@@ -6,6 +6,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_choice.dart';
+import '../../core/widgets/app_feedback.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/demo_data_notice.dart';
 import '../../core/widgets/page_header.dart';
@@ -42,7 +43,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
               task.status == CareTaskStatus.completed,
         ) ||
         _sessionCompletedReminderIds.contains(reminder.id);
-    final completedCount = reminders.where(isCompleted).length;
+    final completedTaskCount = reminders.where(isCompleted).length;
     if (pet == null) {
       return const Scaffold(
         key: Key('reminders-page'),
@@ -75,8 +76,11 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
               spacing: AppSpacing.xs,
               runSpacing: AppSpacing.xs,
               children: [
-                AppTag(label: '待完成 ${reminders.length - completedCount}'),
-                AppTag(label: '已完成 $completedCount', color: AppColors.blueSoft),
+                AppTag(label: '提醒 ${reminders.length}'),
+                AppTag(
+                  label: '关联任务已完成 $completedTaskCount',
+                  color: AppColors.blueSoft,
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -95,7 +99,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
                   reminder: reminder,
                   isCompleted: isCompleted(reminder),
                   isProcessing: _processingReminderIds.contains(reminder.id),
-                  onCompletedChanged: (value) => _setCompleted(reminder, value),
+                  onCompleteTask: () => _completeLinkedTask(reminder),
                   onMore: () => _showReminderActions(reminder),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -116,32 +120,30 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     );
   }
 
-  Future<void> _setCompleted(PetReminder reminder, bool completed) async {
+  Future<void> _completeLinkedTask(PetReminder reminder) async {
     if (_processingReminderIds.contains(reminder.id)) {
       return;
     }
     setState(() => _processingReminderIds.add(reminder.id));
     var saved = false;
-    if (completed) {
-      final task = ref
-          .read(careLoopProvider)
-          .tasks
-          .where(
-            (item) =>
-                item.sourceReminderId == reminder.id &&
-                (item.status == CareTaskStatus.pending ||
-                    item.status == CareTaskStatus.overdue),
-          )
-          .firstOrNull;
-      if (task != null) {
-        final result = await ref
-            .read(careLoopProvider.notifier)
-            .completeTaskPersisted(taskId: task.id);
-        saved = result.isSuccess;
-      }
-      if (saved && mounted) {
-        _sessionCompletedReminderIds.add(reminder.id);
-      }
+    final task = ref
+        .read(careLoopProvider)
+        .tasks
+        .where(
+          (item) =>
+              item.sourceReminderId == reminder.id &&
+              (item.status == CareTaskStatus.pending ||
+                  item.status == CareTaskStatus.overdue),
+        )
+        .firstOrNull;
+    if (task != null) {
+      final result = await ref
+          .read(careLoopProvider.notifier)
+          .completeTaskPersisted(taskId: task.id);
+      saved = result.isSuccess;
+    }
+    if (saved && mounted) {
+      _sessionCompletedReminderIds.add(reminder.id);
     }
     if (saved && mounted) setState(() {});
     await WidgetsBinding.instance.endOfFrame;
@@ -150,7 +152,9 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     }
     setState(() => _processingReminderIds.remove(reminder.id));
     if (!saved) {
-      _showError(completed ? '无法完成对应照护任务，请重试' : '已完成的照护事实不能直接撤销');
+      _showError('无法完成对应照护任务，请在“今日照护”中查看状态');
+    } else {
+      showAppSuccessFeedback(context, '已完成关联照护任务');
     }
   }
 
@@ -229,9 +233,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     if (!mounted || updated != true) {
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('提醒内容已更新')));
+    showAppSuccessFeedback(context, '提醒内容已更新');
   }
 
   Future<void> _confirmDelete(PetReminder reminder) async {
@@ -307,14 +309,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     if (!mounted || created != true) {
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('已加入当前提醒列表'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    showAppSuccessFeedback(context, '已加入当前提醒列表');
   }
 }
 
@@ -548,14 +543,14 @@ class _ReminderCard extends StatelessWidget {
     required this.reminder,
     required this.isCompleted,
     required this.isProcessing,
-    required this.onCompletedChanged,
+    required this.onCompleteTask,
     required this.onMore,
   });
 
   final PetReminder reminder;
   final bool isCompleted;
   final bool isProcessing;
-  final ValueChanged<bool> onCompletedChanged;
+  final VoidCallback onCompleteTask;
   final VoidCallback onMore;
 
   @override
@@ -567,11 +562,22 @@ class _ReminderCard extends StatelessWidget {
       opacity: completed ? 0.62 : 1,
       child: AppCard(
         color: completed ? AppColors.cream : AppColors.warmSurface,
-        child: CheckboxListTile(
-          key: Key('reminder-checkbox-${reminder.id}'),
-          value: completed,
+        child: ListTile(
           contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
+          leading: completed
+              ? const Tooltip(
+                  message: '关联照护任务已完成，完成事实不可撤销',
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: AppColors.greenText,
+                  ),
+                )
+              : IconButton(
+                  key: Key('complete-reminder-task-${reminder.id}'),
+                  tooltip: '完成关联照护任务',
+                  onPressed: isProcessing ? null : onCompleteTask,
+                  icon: const Icon(Icons.circle_outlined),
+                ),
           title: Row(
             children: [
               Expanded(
@@ -610,15 +616,12 @@ class _ReminderCard extends StatelessWidget {
             '${reminder.dueAt.minute.toString().padLeft(2, '0')}'
             ' · ${reminder.scheduleLabel}',
           ),
-          secondary: IconButton(
+          trailing: IconButton(
             key: Key('reminder-more-${reminder.id}'),
             tooltip: '更多操作',
             onPressed: isProcessing ? null : onMore,
             icon: const AppScaledIcon(Icons.more_horiz_rounded),
           ),
-          onChanged: isProcessing
-              ? null
-              : (value) => onCompletedChanged(value ?? false),
         ),
       ),
     );

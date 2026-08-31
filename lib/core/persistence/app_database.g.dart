@@ -265,6 +265,475 @@ class AppMetadataEntriesCompanion extends UpdateCompanion<AppMetadataRow> {
   }
 }
 
+class $MediaAssetsTable extends MediaAssets
+    with TableInfo<$MediaAssetsTable, MediaAssetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MediaAssetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaTypeMeta = const VerificationMeta(
+    'mediaType',
+  );
+  @override
+  late final GeneratedColumn<String> mediaType = GeneratedColumn<String>(
+    'media_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (media_type = \'image\')',
+  );
+  static const VerificationMeta _localStorageKeyMeta = const VerificationMeta(
+    'localStorageKey',
+  );
+  @override
+  late final GeneratedColumn<String> localStorageKey = GeneratedColumn<String>(
+    'local_storage_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    mediaType,
+    localStorageKey,
+    mimeType,
+    width,
+    height,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'media_assets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MediaAssetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('media_type')) {
+      context.handle(
+        _mediaTypeMeta,
+        mediaType.isAcceptableOrUnknown(data['media_type']!, _mediaTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaTypeMeta);
+    }
+    if (data.containsKey('local_storage_key')) {
+      context.handle(
+        _localStorageKeyMeta,
+        localStorageKey.isAcceptableOrUnknown(
+          data['local_storage_key']!,
+          _localStorageKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_localStorageKeyMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MediaAssetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MediaAssetRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      mediaType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_type'],
+      )!,
+      localStorageKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_storage_key'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MediaAssetsTable createAlias(String alias) {
+    return $MediaAssetsTable(attachedDatabase, alias);
+  }
+}
+
+class MediaAssetRow extends DataClass implements Insertable<MediaAssetRow> {
+  final String id;
+  final String mediaType;
+  final String localStorageKey;
+  final String? mimeType;
+  final int? width;
+  final int? height;
+  final DateTime createdAt;
+  const MediaAssetRow({
+    required this.id,
+    required this.mediaType,
+    required this.localStorageKey,
+    this.mimeType,
+    this.width,
+    this.height,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['media_type'] = Variable<String>(mediaType);
+    map['local_storage_key'] = Variable<String>(localStorageKey);
+    if (!nullToAbsent || mimeType != null) {
+      map['mime_type'] = Variable<String>(mimeType);
+    }
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<int>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<int>(height);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  MediaAssetsCompanion toCompanion(bool nullToAbsent) {
+    return MediaAssetsCompanion(
+      id: Value(id),
+      mediaType: Value(mediaType),
+      localStorageKey: Value(localStorageKey),
+      mimeType: mimeType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mimeType),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory MediaAssetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MediaAssetRow(
+      id: serializer.fromJson<String>(json['id']),
+      mediaType: serializer.fromJson<String>(json['mediaType']),
+      localStorageKey: serializer.fromJson<String>(json['localStorageKey']),
+      mimeType: serializer.fromJson<String?>(json['mimeType']),
+      width: serializer.fromJson<int?>(json['width']),
+      height: serializer.fromJson<int?>(json['height']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'mediaType': serializer.toJson<String>(mediaType),
+      'localStorageKey': serializer.toJson<String>(localStorageKey),
+      'mimeType': serializer.toJson<String?>(mimeType),
+      'width': serializer.toJson<int?>(width),
+      'height': serializer.toJson<int?>(height),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  MediaAssetRow copyWith({
+    String? id,
+    String? mediaType,
+    String? localStorageKey,
+    Value<String?> mimeType = const Value.absent(),
+    Value<int?> width = const Value.absent(),
+    Value<int?> height = const Value.absent(),
+    DateTime? createdAt,
+  }) => MediaAssetRow(
+    id: id ?? this.id,
+    mediaType: mediaType ?? this.mediaType,
+    localStorageKey: localStorageKey ?? this.localStorageKey,
+    mimeType: mimeType.present ? mimeType.value : this.mimeType,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  MediaAssetRow copyWithCompanion(MediaAssetsCompanion data) {
+    return MediaAssetRow(
+      id: data.id.present ? data.id.value : this.id,
+      mediaType: data.mediaType.present ? data.mediaType.value : this.mediaType,
+      localStorageKey: data.localStorageKey.present
+          ? data.localStorageKey.value
+          : this.localStorageKey,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MediaAssetRow(')
+          ..write('id: $id, ')
+          ..write('mediaType: $mediaType, ')
+          ..write('localStorageKey: $localStorageKey, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    mediaType,
+    localStorageKey,
+    mimeType,
+    width,
+    height,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MediaAssetRow &&
+          other.id == this.id &&
+          other.mediaType == this.mediaType &&
+          other.localStorageKey == this.localStorageKey &&
+          other.mimeType == this.mimeType &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.createdAt == this.createdAt);
+}
+
+class MediaAssetsCompanion extends UpdateCompanion<MediaAssetRow> {
+  final Value<String> id;
+  final Value<String> mediaType;
+  final Value<String> localStorageKey;
+  final Value<String?> mimeType;
+  final Value<int?> width;
+  final Value<int?> height;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const MediaAssetsCompanion({
+    this.id = const Value.absent(),
+    this.mediaType = const Value.absent(),
+    this.localStorageKey = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MediaAssetsCompanion.insert({
+    required String id,
+    required String mediaType,
+    required String localStorageKey,
+    this.mimeType = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       mediaType = Value(mediaType),
+       localStorageKey = Value(localStorageKey),
+       createdAt = Value(createdAt);
+  static Insertable<MediaAssetRow> custom({
+    Expression<String>? id,
+    Expression<String>? mediaType,
+    Expression<String>? localStorageKey,
+    Expression<String>? mimeType,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (mediaType != null) 'media_type': mediaType,
+      if (localStorageKey != null) 'local_storage_key': localStorageKey,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MediaAssetsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? mediaType,
+    Value<String>? localStorageKey,
+    Value<String?>? mimeType,
+    Value<int?>? width,
+    Value<int?>? height,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return MediaAssetsCompanion(
+      id: id ?? this.id,
+      mediaType: mediaType ?? this.mediaType,
+      localStorageKey: localStorageKey ?? this.localStorageKey,
+      mimeType: mimeType ?? this.mimeType,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (mediaType.present) {
+      map['media_type'] = Variable<String>(mediaType.value);
+    }
+    if (localStorageKey.present) {
+      map['local_storage_key'] = Variable<String>(localStorageKey.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MediaAssetsCompanion(')
+          ..write('id: $id, ')
+          ..write('mediaType: $mediaType, ')
+          ..write('localStorageKey: $localStorageKey, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PetsTable extends Pets with TableInfo<$PetsTable, PetRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -464,6 +933,20 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, PetRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _avatarMediaIdMeta = const VerificationMeta(
+    'avatarMediaId',
+  );
+  @override
+  late final GeneratedColumn<String> avatarMediaId = GeneratedColumn<String>(
+    'avatar_media_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_assets (id) ON DELETE RESTRICT',
+    ),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -528,6 +1011,7 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, PetRow> {
     speciesDetailsJson,
     legalStatus,
     avatarColorValue,
+    avatarMediaId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -689,6 +1173,15 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, PetRow> {
     } else if (isInserting) {
       context.missing(_avatarColorValueMeta);
     }
+    if (data.containsKey('avatar_media_id')) {
+      context.handle(
+        _avatarMediaIdMeta,
+        avatarMediaId.isAcceptableOrUnknown(
+          data['avatar_media_id']!,
+          _avatarMediaIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -801,6 +1294,10 @@ class $PetsTable extends Pets with TableInfo<$PetsTable, PetRow> {
         DriftSqlType.int,
         data['${effectivePrefix}avatar_color_value'],
       )!,
+      avatarMediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}avatar_media_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -845,6 +1342,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
   final String? speciesDetailsJson;
   final String? legalStatus;
   final int avatarColorValue;
+  final String? avatarMediaId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -868,6 +1366,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
     this.speciesDetailsJson,
     this.legalStatus,
     required this.avatarColorValue,
+    this.avatarMediaId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -918,6 +1417,9 @@ class PetRow extends DataClass implements Insertable<PetRow> {
       map['legal_status'] = Variable<String>(legalStatus);
     }
     map['avatar_color_value'] = Variable<int>(avatarColorValue);
+    if (!nullToAbsent || avatarMediaId != null) {
+      map['avatar_media_id'] = Variable<String>(avatarMediaId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -973,6 +1475,9 @@ class PetRow extends DataClass implements Insertable<PetRow> {
           ? const Value.absent()
           : Value(legalStatus),
       avatarColorValue: Value(avatarColorValue),
+      avatarMediaId: avatarMediaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avatarMediaId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -1010,6 +1515,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
       ),
       legalStatus: serializer.fromJson<String?>(json['legalStatus']),
       avatarColorValue: serializer.fromJson<int>(json['avatarColorValue']),
+      avatarMediaId: serializer.fromJson<String?>(json['avatarMediaId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -1038,6 +1544,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
       'speciesDetailsJson': serializer.toJson<String?>(speciesDetailsJson),
       'legalStatus': serializer.toJson<String?>(legalStatus),
       'avatarColorValue': serializer.toJson<int>(avatarColorValue),
+      'avatarMediaId': serializer.toJson<String?>(avatarMediaId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -1064,6 +1571,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
     Value<String?> speciesDetailsJson = const Value.absent(),
     Value<String?> legalStatus = const Value.absent(),
     int? avatarColorValue,
+    Value<String?> avatarMediaId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -1097,6 +1605,9 @@ class PetRow extends DataClass implements Insertable<PetRow> {
         : this.speciesDetailsJson,
     legalStatus: legalStatus.present ? legalStatus.value : this.legalStatus,
     avatarColorValue: avatarColorValue ?? this.avatarColorValue,
+    avatarMediaId: avatarMediaId.present
+        ? avatarMediaId.value
+        : this.avatarMediaId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -1142,6 +1653,9 @@ class PetRow extends DataClass implements Insertable<PetRow> {
       avatarColorValue: data.avatarColorValue.present
           ? data.avatarColorValue.value
           : this.avatarColorValue,
+      avatarMediaId: data.avatarMediaId.present
+          ? data.avatarMediaId.value
+          : this.avatarMediaId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -1172,6 +1686,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
           ..write('speciesDetailsJson: $speciesDetailsJson, ')
           ..write('legalStatus: $legalStatus, ')
           ..write('avatarColorValue: $avatarColorValue, ')
+          ..write('avatarMediaId: $avatarMediaId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -1200,6 +1715,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
     speciesDetailsJson,
     legalStatus,
     avatarColorValue,
+    avatarMediaId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -1227,6 +1743,7 @@ class PetRow extends DataClass implements Insertable<PetRow> {
           other.speciesDetailsJson == this.speciesDetailsJson &&
           other.legalStatus == this.legalStatus &&
           other.avatarColorValue == this.avatarColorValue &&
+          other.avatarMediaId == this.avatarMediaId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
@@ -1252,6 +1769,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
   final Value<String?> speciesDetailsJson;
   final Value<String?> legalStatus;
   final Value<int> avatarColorValue;
+  final Value<String?> avatarMediaId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -1276,6 +1794,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
     this.speciesDetailsJson = const Value.absent(),
     this.legalStatus = const Value.absent(),
     this.avatarColorValue = const Value.absent(),
+    this.avatarMediaId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -1301,6 +1820,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
     this.speciesDetailsJson = const Value.absent(),
     this.legalStatus = const Value.absent(),
     required int avatarColorValue,
+    this.avatarMediaId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -1333,6 +1853,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
     Expression<String>? speciesDetailsJson,
     Expression<String>? legalStatus,
     Expression<int>? avatarColorValue,
+    Expression<String>? avatarMediaId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -1359,6 +1880,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
         'species_details_json': speciesDetailsJson,
       if (legalStatus != null) 'legal_status': legalStatus,
       if (avatarColorValue != null) 'avatar_color_value': avatarColorValue,
+      if (avatarMediaId != null) 'avatar_media_id': avatarMediaId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -1386,6 +1908,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
     Value<String?>? speciesDetailsJson,
     Value<String?>? legalStatus,
     Value<int>? avatarColorValue,
+    Value<String?>? avatarMediaId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -1411,6 +1934,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
       speciesDetailsJson: speciesDetailsJson ?? this.speciesDetailsJson,
       legalStatus: legalStatus ?? this.legalStatus,
       avatarColorValue: avatarColorValue ?? this.avatarColorValue,
+      avatarMediaId: avatarMediaId ?? this.avatarMediaId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -1476,6 +2000,9 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
     if (avatarColorValue.present) {
       map['avatar_color_value'] = Variable<int>(avatarColorValue.value);
     }
+    if (avatarMediaId.present) {
+      map['avatar_media_id'] = Variable<String>(avatarMediaId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1515,6 +2042,7 @@ class PetsCompanion extends UpdateCompanion<PetRow> {
           ..write('speciesDetailsJson: $speciesDetailsJson, ')
           ..write('legalStatus: $legalStatus, ')
           ..write('avatarColorValue: $avatarColorValue, ')
+          ..write('avatarMediaId: $avatarMediaId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -5491,6 +6019,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AppMetadataEntriesTable appMetadataEntries =
       $AppMetadataEntriesTable(this);
+  late final $MediaAssetsTable mediaAssets = $MediaAssetsTable(this);
   late final $PetsTable pets = $PetsTable(this);
   late final $UserPreferenceEntriesTable userPreferenceEntries =
       $UserPreferenceEntriesTable(this);
@@ -5499,6 +6028,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CareTasksTable careTasks = $CareTasksTable(this);
   late final $CareCompletionsTable careCompletions = $CareCompletionsTable(
     this,
+  );
+  late final Index mediaAssetsLocalStorageKeyUniqueIdx = Index(
+    'media_assets_local_storage_key_unique_idx',
+    'CREATE UNIQUE INDEX media_assets_local_storage_key_unique_idx ON media_assets (local_storage_key)',
   );
   late final Index petsOwnerActiveIdx = Index(
     'pets_owner_active_idx',
@@ -5558,12 +6091,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     appMetadataEntries,
+    mediaAssets,
     pets,
     userPreferenceEntries,
     petRecords,
     reminders,
     careTasks,
     careCompletions,
+    mediaAssetsLocalStorageKeyUniqueIdx,
     petsOwnerActiveIdx,
     petsOperationIdUniqueIdx,
     petRecordsPetTimelineIdx,
@@ -5761,6 +6296,346 @@ typedef $$AppMetadataEntriesTableProcessedTableManager =
       AppMetadataRow,
       PrefetchHooks Function()
     >;
+typedef $$MediaAssetsTableCreateCompanionBuilder =
+    MediaAssetsCompanion Function({
+      required String id,
+      required String mediaType,
+      required String localStorageKey,
+      Value<String?> mimeType,
+      Value<int?> width,
+      Value<int?> height,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$MediaAssetsTableUpdateCompanionBuilder =
+    MediaAssetsCompanion Function({
+      Value<String> id,
+      Value<String> mediaType,
+      Value<String> localStorageKey,
+      Value<String?> mimeType,
+      Value<int?> width,
+      Value<int?> height,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$MediaAssetsTableReferences
+    extends BaseReferences<_$AppDatabase, $MediaAssetsTable, MediaAssetRow> {
+  $$MediaAssetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PetsTable, List<PetRow>> _petsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.pets,
+    aliasName: 'media_assets__id__pets__avatar_media_id',
+  );
+
+  $$PetsTableProcessedTableManager get petsRefs {
+    final manager = $$PetsTableTableManager(
+      $_db,
+      $_db.pets,
+    ).filter((f) => f.avatarMediaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_petsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MediaAssetsTableFilterComposer
+    extends Composer<_$AppDatabase, $MediaAssetsTable> {
+  $$MediaAssetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mediaType => $composableBuilder(
+    column: $table.mediaType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localStorageKey => $composableBuilder(
+    column: $table.localStorageKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> petsRefs(
+    Expression<bool> Function($$PetsTableFilterComposer f) f,
+  ) {
+    final $$PetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pets,
+      getReferencedColumn: (t) => t.avatarMediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PetsTableFilterComposer(
+            $db: $db,
+            $table: $db.pets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MediaAssetsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MediaAssetsTable> {
+  $$MediaAssetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mediaType => $composableBuilder(
+    column: $table.mediaType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localStorageKey => $composableBuilder(
+    column: $table.localStorageKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MediaAssetsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MediaAssetsTable> {
+  $$MediaAssetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get mediaType =>
+      $composableBuilder(column: $table.mediaType, builder: (column) => column);
+
+  GeneratedColumn<String> get localStorageKey => $composableBuilder(
+    column: $table.localStorageKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> petsRefs<T extends Object>(
+    Expression<T> Function($$PetsTableAnnotationComposer a) f,
+  ) {
+    final $$PetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pets,
+      getReferencedColumn: (t) => t.avatarMediaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MediaAssetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MediaAssetsTable,
+          MediaAssetRow,
+          $$MediaAssetsTableFilterComposer,
+          $$MediaAssetsTableOrderingComposer,
+          $$MediaAssetsTableAnnotationComposer,
+          $$MediaAssetsTableCreateCompanionBuilder,
+          $$MediaAssetsTableUpdateCompanionBuilder,
+          (MediaAssetRow, $$MediaAssetsTableReferences),
+          MediaAssetRow,
+          PrefetchHooks Function({bool petsRefs})
+        > {
+  $$MediaAssetsTableTableManager(_$AppDatabase db, $MediaAssetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MediaAssetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MediaAssetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MediaAssetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> mediaType = const Value.absent(),
+                Value<String> localStorageKey = const Value.absent(),
+                Value<String?> mimeType = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MediaAssetsCompanion(
+                id: id,
+                mediaType: mediaType,
+                localStorageKey: localStorageKey,
+                mimeType: mimeType,
+                width: width,
+                height: height,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String mediaType,
+                required String localStorageKey,
+                Value<String?> mimeType = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => MediaAssetsCompanion.insert(
+                id: id,
+                mediaType: mediaType,
+                localStorageKey: localStorageKey,
+                mimeType: mimeType,
+                width: width,
+                height: height,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$MediaAssetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({petsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (petsRefs) db.pets],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (petsRefs)
+                    await $_getPrefetchedData<
+                      MediaAssetRow,
+                      $MediaAssetsTable,
+                      PetRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MediaAssetsTableReferences
+                          ._petsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$MediaAssetsTableReferences(db, table, p0).petsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where(
+                            (e) => e.avatarMediaId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MediaAssetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MediaAssetsTable,
+      MediaAssetRow,
+      $$MediaAssetsTableFilterComposer,
+      $$MediaAssetsTableOrderingComposer,
+      $$MediaAssetsTableAnnotationComposer,
+      $$MediaAssetsTableCreateCompanionBuilder,
+      $$MediaAssetsTableUpdateCompanionBuilder,
+      (MediaAssetRow, $$MediaAssetsTableReferences),
+      MediaAssetRow,
+      PrefetchHooks Function({bool petsRefs})
+    >;
 typedef $$PetsTableCreateCompanionBuilder =
     PetsCompanion Function({
       required String id,
@@ -5781,6 +6656,7 @@ typedef $$PetsTableCreateCompanionBuilder =
       Value<String?> speciesDetailsJson,
       Value<String?> legalStatus,
       required int avatarColorValue,
+      Value<String?> avatarMediaId,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
@@ -5807,6 +6683,7 @@ typedef $$PetsTableUpdateCompanionBuilder =
       Value<String?> speciesDetailsJson,
       Value<String?> legalStatus,
       Value<int> avatarColorValue,
+      Value<String?> avatarMediaId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -5817,6 +6694,23 @@ typedef $$PetsTableUpdateCompanionBuilder =
 final class $$PetsTableReferences
     extends BaseReferences<_$AppDatabase, $PetsTable, PetRow> {
   $$PetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MediaAssetsTable _avatarMediaIdTable(_$AppDatabase db) =>
+      db.mediaAssets.createAlias('pets__avatar_media_id__media_assets__id');
+
+  $$MediaAssetsTableProcessedTableManager? get avatarMediaId {
+    final $_column = $_itemColumn<String>('avatar_media_id');
+    if ($_column == null) return null;
+    final manager = $$MediaAssetsTableTableManager(
+      $_db,
+      $_db.mediaAssets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_avatarMediaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<
     $UserPreferenceEntriesTable,
@@ -6035,6 +6929,29 @@ class $$PetsTableFilterComposer extends Composer<_$AppDatabase, $PetsTable> {
     column: $table.operationId,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$MediaAssetsTableFilterComposer get avatarMediaId {
+    final $$MediaAssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.avatarMediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> userPreferenceEntriesRefs(
     Expression<bool> Function($$UserPreferenceEntriesTableFilterComposer f) f,
@@ -6280,6 +7197,29 @@ class $$PetsTableOrderingComposer extends Composer<_$AppDatabase, $PetsTable> {
     column: $table.operationId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$MediaAssetsTableOrderingComposer get avatarMediaId {
+    final $$MediaAssetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.avatarMediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$PetsTableAnnotationComposer
@@ -6378,6 +7318,29 @@ class $$PetsTableAnnotationComposer
     column: $table.operationId,
     builder: (column) => column,
   );
+
+  $$MediaAssetsTableAnnotationComposer get avatarMediaId {
+    final $$MediaAssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.avatarMediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> userPreferenceEntriesRefs<T extends Object>(
     Expression<T> Function($$UserPreferenceEntriesTableAnnotationComposer a) f,
@@ -6520,6 +7483,7 @@ class $$PetsTableTableManager
           (PetRow, $$PetsTableReferences),
           PetRow,
           PrefetchHooks Function({
+            bool avatarMediaId,
             bool userPreferenceEntriesRefs,
             bool petRecordsRefs,
             bool remindersRefs,
@@ -6558,6 +7522,7 @@ class $$PetsTableTableManager
                 Value<String?> speciesDetailsJson = const Value.absent(),
                 Value<String?> legalStatus = const Value.absent(),
                 Value<int> avatarColorValue = const Value.absent(),
+                Value<String?> avatarMediaId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6582,6 +7547,7 @@ class $$PetsTableTableManager
                 speciesDetailsJson: speciesDetailsJson,
                 legalStatus: legalStatus,
                 avatarColorValue: avatarColorValue,
+                avatarMediaId: avatarMediaId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6608,6 +7574,7 @@ class $$PetsTableTableManager
                 Value<String?> speciesDetailsJson = const Value.absent(),
                 Value<String?> legalStatus = const Value.absent(),
                 required int avatarColorValue,
+                Value<String?> avatarMediaId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6632,6 +7599,7 @@ class $$PetsTableTableManager
                 speciesDetailsJson: speciesDetailsJson,
                 legalStatus: legalStatus,
                 avatarColorValue: avatarColorValue,
+                avatarMediaId: avatarMediaId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6646,6 +7614,7 @@ class $$PetsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                avatarMediaId = false,
                 userPreferenceEntriesRefs = false,
                 petRecordsRefs = false,
                 remindersRefs = false,
@@ -6661,7 +7630,38 @@ class $$PetsTableTableManager
                     if (careTasksRefs) db.careTasks,
                     if (careCompletionsRefs) db.careCompletions,
                   ],
-                  addJoins: null,
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (avatarMediaId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.avatarMediaId,
+                                    referencedTable: $$PetsTableReferences
+                                        ._avatarMediaIdTable(db),
+                                    referencedColumn: $$PetsTableReferences
+                                        ._avatarMediaIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (userPreferenceEntriesRefs)
@@ -6785,6 +7785,7 @@ typedef $$PetsTableProcessedTableManager =
       (PetRow, $$PetsTableReferences),
       PetRow,
       PrefetchHooks Function({
+        bool avatarMediaId,
         bool userPreferenceEntriesRefs,
         bool petRecordsRefs,
         bool remindersRefs,
@@ -9221,6 +10222,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$AppMetadataEntriesTableTableManager get appMetadataEntries =>
       $$AppMetadataEntriesTableTableManager(_db, _db.appMetadataEntries);
+  $$MediaAssetsTableTableManager get mediaAssets =>
+      $$MediaAssetsTableTableManager(_db, _db.mediaAssets);
   $$PetsTableTableManager get pets => $$PetsTableTableManager(_db, _db.pets);
   $$UserPreferenceEntriesTableTableManager get userPreferenceEntries =>
       $$UserPreferenceEntriesTableTableManager(_db, _db.userPreferenceEntries);

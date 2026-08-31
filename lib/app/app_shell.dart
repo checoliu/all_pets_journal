@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_scaled_icon.dart';
+import '../features/ai/presentation/ai_sparkles_icon.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
@@ -55,10 +56,13 @@ class AppShell extends StatelessWidget {
                     label: '日历',
                   ),
                   NavigationDestination(
-                    key: Key('nav-guides'),
-                    icon: AppScaledIcon(Icons.menu_book_outlined),
-                    selectedIcon: AppScaledIcon(Icons.menu_book_rounded),
-                    label: '攻略',
+                    key: Key('nav-ai'),
+                    icon: AiSparklesIcon(key: Key('nav-ai-icon')),
+                    selectedIcon: AiSparklesIcon(
+                      key: Key('nav-ai-selected-icon'),
+                      filled: true,
+                    ),
+                    label: '小万',
                   ),
                   NavigationDestination(
                     key: Key('nav-profile'),

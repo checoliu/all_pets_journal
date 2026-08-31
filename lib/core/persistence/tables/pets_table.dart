@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import 'media_assets_table.dart';
+
 @TableIndex(name: 'pets_owner_active_idx', columns: {#ownerId, #deletedAt})
 @TableIndex(
   name: 'pets_operation_id_unique_idx',
@@ -43,6 +45,12 @@ class Pets extends Table {
   TextColumn get legalStatus => text().nullable()();
 
   IntColumn get avatarColorValue => integer()();
+
+  TextColumn get avatarMediaId => text().nullable().references(
+    MediaAssets,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
 
   DateTimeColumn get createdAt => dateTime()();
 

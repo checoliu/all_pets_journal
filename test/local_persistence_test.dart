@@ -18,6 +18,7 @@ import 'package:all_pets_journal/core/persistence/repositories/app_metadata_repo
 import 'package:all_pets_journal/core/persistence/web_database_storage_diagnostics.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/features/pets/data/drift_pet_repository.dart';
+import 'package:all_pets_journal/features/pets/media/media_storage_service_stub.dart';
 import 'package:all_pets_journal/features/settings/data/drift_user_preference_repository.dart';
 import 'package:all_pets_journal/models/pet.dart';
 import 'package:all_pets_journal/models/user_preferences.dart';
@@ -77,7 +78,12 @@ Future<void> _pumpWithDatabase(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(database)],
+      overrides: [
+        appDatabaseProvider.overrideWithValue(database),
+        mediaStorageServiceProvider.overrideWithValue(
+          const UnsupportedMediaStorageService(),
+        ),
+      ],
       child: AllPetsJournalApp(initialLocation: initialLocation),
     ),
   );
@@ -200,7 +206,7 @@ void main() {
       addTearDown(database.close);
       await database.verifyOpen();
 
-      expect(database.schemaVersion, 2);
+      expect(database.schemaVersion, 3);
       final rows = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -705,7 +711,14 @@ void main() {
       await tester.ensureVisible(clearButton);
       await tester.tap(clearButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('确认清除'));
+      await tester.tap(find.byKey(const Key('destructive-confirm-continue')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('destructive-confirm-field')),
+        '本人确定清除本地数据',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('destructive-confirm-submit')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('first-launch-page')), findsOneWidget);

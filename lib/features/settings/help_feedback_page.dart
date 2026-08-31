@@ -84,13 +84,13 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                   _HelpItem(
                     icon: Icons.pets_rounded,
                     title: '如何切换当前宠物？',
-                    description: '在首页宠物卡片点击“切换”，选择伙伴后，记录、提醒和攻略会同步更新。',
+                    description: '在首页宠物卡片点击“切换”，选择伙伴后，记录和提醒会同步更新。',
                   ),
                   Divider(),
                   _HelpItem(
-                    icon: Icons.menu_book_rounded,
-                    title: '为什么每只宠物看到的攻略不同？',
-                    description: '攻略按当前宠物的大类严格过滤，避免把其他物种的建议混入当前列表。',
+                    icon: Icons.lightbulb_outline_rounded,
+                    title: '小万现在可以生成内容吗？',
+                    description: '还不可以。小万还在准备中，当前不会上传宠物资料、记录或媒体，也不会生成演示回复。',
                   ),
                   Divider(),
                   _HelpItem(

@@ -17,7 +17,7 @@ import '../../../models/weight_unit.dart';
       ? WeightUnit.g
       : switch (species) {
           PetSpecies.cat || PetSpecies.dog => WeightUnit.kg,
-          PetSpecies.bird || PetSpecies.smallPet => WeightUnit.g,
+          PetSpecies.bird || PetSpecies.rodent => WeightUnit.g,
           _ => null,
         };
   return unit == null ? null : (amount, unit);

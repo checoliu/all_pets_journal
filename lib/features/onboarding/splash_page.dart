@@ -76,7 +76,7 @@ class SplashPage extends StatelessWidget {
                       children: [
                         Icon(Icons.pets_rounded, color: AppColors.orange),
                         SizedBox(width: AppSpacing.sm),
-                        Expanded(child: Text('猫、狗、鸟、水族、爬宠与小宠，一处安心管理')),
+                        Expanded(child: Text('猫、狗、鸟、水族、爬宠、乌龟、鼠类与其它，一处安心管理')),
                       ],
                     ),
                   ),

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_choice.dart';
+import '../../core/widgets/app_destructive_confirmation.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../models/weight_unit.dart';
 import 'providers/weight_unit_providers.dart';
@@ -38,31 +39,31 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
     if (_isClearing) {
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDestructiveConfirmation(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('清除本地数据？'),
-        content: const Text(
-          '将删除本机保存的宠物档案、当前宠物选择和本地偏好。记录、提醒与今日照护在本阶段仍为内存演示数据，不在本次数据库清除范围内。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('确认清除'),
-          ),
-        ],
-      ),
+      title: '清除本地数据？',
+      description:
+          '将清除当前设备上的宠物档案、照片副本、记录、提醒、照护任务与完成历史、当前宠物选择、用户偏好和本地演示导入状态。App 内置静态内容不属于用户数据，不会被删除。',
+      confirmationPhrase: '本人确定清除本地数据',
+      actionLabel: '清除本地数据',
     );
     if (confirmed != true || !mounted) {
       return;
     }
     setState(() => _isClearing = true);
     try {
-      await ref.read(appBootstrapProvider.notifier).clearLocalData();
+      final result = await ref
+          .read(appBootstrapProvider.notifier)
+          .clearLocalData();
+      if (!mounted) return;
+      if (!result.mediaCleared) {
+        setState(() => _isClearing = false);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('档案已清除，但部分本地照片副本未能删除。请重启后再试。')),
+          );
+      }
     } on Object {
       if (!mounted) {
         return;
@@ -128,7 +129,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                       label: 'g',
                     ),
                   ],
-                  helperText: '猫狗通常使用 kg，鸟类和小宠通常使用 g；记录时仍可单独修改。',
+                  helperText: '猫狗通常使用 kg，鸟类和鼠类通常使用 g；记录时仍可单独修改。',
                   helperTextKey: const Key('settings-weight-unit-helper'),
                   splitFirstOptionBelowWidth: 230,
                   narrowFirstOptionLabel: '按宠物自动（推荐）',
@@ -177,8 +178,8 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                   Icons.health_and_safety_outlined,
                   color: AppColors.blueText,
                 ),
-                title: Text('内容免责声明'),
-                subtitle: Text('饲养攻略不替代专业诊疗'),
+                title: Text('小万与内容边界'),
+                subtitle: Text('小万尚未开放；未来的 AI 生成内容也不替代专业诊疗'),
               ),
               const Divider(),
               ListTile(
@@ -191,7 +192,7 @@ class _SettingsSectionState extends ConsumerState<SettingsSection> {
                   '清除本地数据',
                   style: TextStyle(color: AppColors.danger),
                 ),
-                subtitle: const Text('删除宠物档案、当前选择和本地偏好'),
+                subtitle: const Text('删除宠物档案、照片副本、当前选择和本地偏好'),
                 enabled: !_isClearing,
                 onTap: _isClearing ? null : _confirmClearLocalData,
               ),

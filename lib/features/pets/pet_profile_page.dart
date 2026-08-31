@@ -7,11 +7,11 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_tag.dart';
-import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
+import 'widgets/pet_photo_action_avatar.dart';
 
 class PetProfilePage extends ConsumerWidget {
   const PetProfilePage({super.key});
@@ -52,7 +52,11 @@ class PetProfilePage extends ConsumerWidget {
               showShadow: true,
               child: Row(
                 children: [
-                  PetAvatar(pet: pet, size: 82),
+                  PetPhotoActionAvatar(
+                    key: const Key('profile-pet-photo-action'),
+                    pet: pet,
+                    size: 92,
+                  ),
                   const SizedBox(width: AppSpacing.lg),
                   Expanded(
                     child: Column(

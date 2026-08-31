@@ -42,7 +42,7 @@ void main() {
 
     expect(find.text('自动'), findsNothing);
     expect(find.text('按宠物自动'), findsOneWidget);
-    expect(find.text('猫狗通常使用 kg，鸟类和小宠通常使用 g；记录时仍可单独修改。'), findsOneWidget);
+    expect(find.text('猫狗通常使用 kg，鸟类和鼠类通常使用 g；记录时仍可单独修改。'), findsOneWidget);
   });
 
   testWidgets('默认重量单位标题和选项与设置文字左对齐', (tester) async {
@@ -87,8 +87,8 @@ void main() {
     }
   });
 
-  test('鸟类和小宠在按宠物自动时使用 g', () {
-    for (final species in [PetSpecies.bird, PetSpecies.smallPet]) {
+  test('鸟类和鼠类在按宠物自动时使用 g', () {
+    for (final species in [PetSpecies.bird, PetSpecies.rodent]) {
       expect(
         resolveDefaultWeightUnit(
           preference: WeightUnitPreference.byPet,

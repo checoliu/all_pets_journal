@@ -13,9 +13,10 @@ WeightUnit? resolveDefaultWeightUnit({
   }
   return switch (pet.species) {
     PetSpecies.cat || PetSpecies.dog => WeightUnit.kg,
-    PetSpecies.bird || PetSpecies.smallPet => WeightUnit.g,
+    PetSpecies.bird || PetSpecies.rodent => WeightUnit.g,
     PetSpecies.aquatic ||
     PetSpecies.reptile ||
+    PetSpecies.turtle ||
     PetSpecies.other => _latestWeightUnit(pet.id, records),
   };
 }

@@ -39,6 +39,7 @@ class ProfilePage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             AppCard(
               showShadow: true,
+              color: AppColors.cream,
               child: Row(
                 children: [
                   const CircleAvatar(
@@ -67,7 +68,7 @@ class ProfilePage extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const AppTag(label: '未登录'),
+                  const AppTag(label: '未登录', color: AppColors.blueSoft),
                 ],
               ),
             ),

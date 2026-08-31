@@ -6,17 +6,18 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_feedback.dart';
 import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
-import '../../models/guide.dart';
 import '../../models/pet.dart';
+import '../pets/widgets/persisted_pet_avatar.dart';
 import '../../models/pet_record.dart';
 import '../care/presentation/today_care_section.dart';
+import '../pets/widgets/pet_photo_action_avatar.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -26,7 +27,6 @@ class HomePage extends ConsumerWidget {
     final pet = ref.watch(currentPetProvider);
     final quickActions = ref.watch(currentQuickActionsProvider);
     final records = ref.watch(currentPetRecordsProvider);
-    final guides = ref.watch(filteredGuidesProvider);
     if (pet == null) {
       return const ColoredBox(
         key: Key('home-page'),
@@ -77,26 +77,6 @@ class HomePage extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             _RecentRecords(records: records),
-            const SizedBox(height: AppSpacing.xl),
-            const _SectionTitle(title: '示例攻略'),
-            const SizedBox(height: AppSpacing.sm),
-            if (guides.isEmpty)
-              const AppCard(
-                key: Key('home-guides-empty-state'),
-                child: AppEmptyState(
-                  title: '暂无对应示例攻略',
-                  message: '当前宠物类型还没有可展示的本地示例内容。',
-                  icon: Icons.menu_book_outlined,
-                ),
-              )
-            else
-              for (final guide in guides.take(2)) ...[
-                _HomeGuideCard(
-                  guide: guide,
-                  onTap: () => context.push('/guides/${guide.id}'),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
           ],
         ),
       ),
@@ -134,7 +114,7 @@ class HomePage extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '首页、日历、提醒和攻略会一起切换。',
+                      '首页、日历和提醒会同步切换；小万只会使用你明确选择的宠物与记录。',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.inkMuted,
                       ),
@@ -160,7 +140,7 @@ class HomePage extends ConsumerWidget {
                             shape: const RoundedRectangleBorder(
                               borderRadius: AppRadius.medium,
                             ),
-                            leading: PetAvatar(pet: pet, size: 46),
+                            leading: PersistedPetAvatar(pet: pet, size: 46),
                             title: Text(pet.name),
                             subtitle: Text(pet.subtitle),
                             trailing: selected
@@ -195,11 +175,7 @@ class HomePage extends ConsumerWidget {
                           if (!context.mounted || pet == null) {
                             return;
                           }
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(content: Text('已添加并切换到${pet.name}')),
-                            );
+                          showAppSuccessFeedback(context, '已添加并切换到${pet.name}');
                           _showPetSwitcher(context, ref);
                         },
                         icon: const Icon(Icons.add_rounded),
@@ -235,7 +211,11 @@ class _CurrentPetCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              PetAvatar(pet: pet, size: 74),
+              PetPhotoActionAvatar(
+                key: const Key('home-pet-photo-action'),
+                pet: pet,
+                size: 78,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -584,64 +564,4 @@ class _RecentRecords extends StatelessWidget {
     PetRecordType.cageCleaning => Icons.cleaning_services_outlined,
     _ => Icons.edit_note_rounded,
   };
-}
-
-class _HomeGuideCard extends StatelessWidget {
-  const _HomeGuideCard({required this.guide, required this.onTap});
-
-  final GuideArticle guide;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      key: Key('home-guide-${guide.id}'),
-      semanticLabel: '查看示例攻略：${guide.title}',
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 82,
-            height: 82,
-            decoration: BoxDecoration(
-              color: Color(guide.coverColorValue),
-              borderRadius: AppRadius.medium,
-            ),
-            child: Icon(
-              PetAvatar.iconFor(guide.species),
-              color: AppColors.ink.withValues(alpha: 0.65),
-              size: 34,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  guide.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  guide.summary,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                const AppTag(label: '本地示例'),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          const AppScaledIcon(Icons.chevron_right_rounded),
-        ],
-      ),
-    );
-  }
 }
