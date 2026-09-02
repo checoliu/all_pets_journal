@@ -16,6 +16,9 @@ class AiComposer extends StatelessWidget {
     this.onPickAttachment,
     this.onRemoveAttachment,
     this.onSend,
+    this.onChanged,
+    this.isSending = false,
+    this.sendUnavailableReason = '小万还在准备中',
     super.key,
   });
 
@@ -28,6 +31,9 @@ class AiComposer extends StatelessWidget {
   final VoidCallback? onPickAttachment;
   final VoidCallback? onRemoveAttachment;
   final VoidCallback? onSend;
+  final ValueChanged<String>? onChanged;
+  final bool isSending;
+  final String sendUnavailableReason;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +94,7 @@ class AiComposer extends StatelessWidget {
                       minLines: 1,
                       maxLines: 5,
                       textInputAction: TextInputAction.newline,
+                      onChanged: onChanged,
                       decoration: const InputDecoration(
                         hintText: '和小万说点什么…',
                         border: InputBorder.none,
@@ -102,14 +109,23 @@ class AiComposer extends StatelessWidget {
                   Semantics(
                     button: true,
                     enabled: onSend != null,
-                    label: onSend == null ? '发送，小万还在准备中' : '发送',
+                    label: onSend == null ? '发送，$sendUnavailableReason' : '发送',
                     child: ExcludeSemantics(
                       child: Tooltip(
-                        message: '小万还在准备中',
+                        message: onSend == null
+                            ? sendUnavailableReason
+                            : '发送给小万',
                         child: IconButton.filled(
                           key: const Key('ai-send-button'),
-                          onPressed: onSend,
-                          icon: const Icon(Icons.arrow_upward_rounded),
+                          onPressed: isSending ? null : onSend,
+                          icon: isSending
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.arrow_upward_rounded),
                         ),
                       ),
                     ),

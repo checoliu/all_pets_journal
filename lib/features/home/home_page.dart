@@ -18,6 +18,7 @@ import '../pets/widgets/persisted_pet_avatar.dart';
 import '../../models/pet_record.dart';
 import '../care/presentation/today_care_section.dart';
 import '../pets/widgets/pet_photo_action_avatar.dart';
+import '../records/widgets/record_media_strip.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -532,6 +533,7 @@ class _RecentRecords extends StatelessWidget {
                               ?.copyWith(color: AppColors.inkMuted),
                         ),
                       ],
+                      RecordMediaStrip(recordId: records[index].id),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         '${records[index].occurredAt.month}月${records[index].occurredAt.day}日',

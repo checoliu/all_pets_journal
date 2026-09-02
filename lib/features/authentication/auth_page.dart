@@ -61,8 +61,8 @@ class LocalModePage extends StatelessWidget {
                         SizedBox(height: AppSpacing.md),
                         _LocalModePoint(
                           icon: Icons.info_outline_rounded,
-                          title: '部分功能仍为演示数据',
-                          description: '记录、提醒与今日照护将在后续阶段完成持久化。',
+                          title: '照护数据留在本机',
+                          description: '记录、提醒与照护数据保存在当前设备，不会自动同步。',
                         ),
                       ],
                     ),

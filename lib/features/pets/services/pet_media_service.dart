@@ -130,7 +130,7 @@ class PetMediaService {
 
   Future<void> _compensatePrepared(_PreparedMedia prepared) async {
     try {
-      if (await mediaAssetRepository.countPetReferences(prepared.asset.id) !=
+      if (await mediaAssetRepository.countAllReferences(prepared.asset.id) !=
           0) {
         return;
       }
@@ -149,7 +149,7 @@ class PetMediaService {
 
   Future<String?> _cleanupIfUnreferenced(String? assetId) async {
     if (assetId == null ||
-        await mediaAssetRepository.countPetReferences(assetId) != 0) {
+        await mediaAssetRepository.countAllReferences(assetId) != 0) {
       return null;
     }
     final asset = await mediaAssetRepository.getById(assetId);

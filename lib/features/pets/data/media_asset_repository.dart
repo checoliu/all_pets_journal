@@ -9,5 +9,9 @@ abstract interface class MediaAssetRepository {
 
   Future<int> countPetReferences(String id);
 
+  Future<int> countRecordReferences(String id);
+
+  Future<int> countAllReferences(String id);
+
   Future<bool> deleteIfUnreferenced(String id);
 }

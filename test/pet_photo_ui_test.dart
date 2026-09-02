@@ -664,8 +664,14 @@ class _MemoryMediaAssetRepository implements MediaAssetRepository {
           .length;
 
   @override
+  Future<int> countRecordReferences(String id) async => 0;
+
+  @override
+  Future<int> countAllReferences(String id) => countPetReferences(id);
+
+  @override
   Future<bool> deleteIfUnreferenced(String id) async {
-    if (await countPetReferences(id) != 0) return false;
+    if (await countAllReferences(id) != 0) return false;
     return items.remove(id) != null;
   }
 

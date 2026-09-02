@@ -180,6 +180,34 @@ void main() {
     expect(find.byType(AiMessageBubble), findsNothing);
   });
 
+  testWidgets('配置真实 service 后发送一次并只展示真实返回', (tester) async {
+    final service = _ReplyingAiCreativeService();
+    await _pumpAiApp(
+      tester,
+      overrides: [aiCreativeServiceProvider.overrideWithValue(service)],
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('ai-composer-field')),
+      '写一段今天的旁白',
+    );
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const Key('ai-send-button')))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.byKey(const Key('ai-send-button')));
+    await tester.pumpAndSettle();
+
+    expect(service.calls, 1);
+    expect(find.byType(AiMessageBubble), findsNWidgets(2));
+    expect(find.text('写一段今天的旁白'), findsOneWidget);
+    expect(find.text('这是后端服务返回的旁白'), findsOneWidget);
+  });
+
   testWidgets('小万未开放时发送禁用但本地照片入口可用', (tester) async {
     final semantics = tester.ensureSemantics();
     await _pumpAiApp(
@@ -477,7 +505,9 @@ void main() {
     final events = await service
         .sendMessage(
           AiCreativeRequest(
+            requestId: 'request-unavailable',
             conversationId: 'conversation-local-draft',
+            userMessageId: 'message-unavailable',
             userMessage: '给我一个拍摄主题',
             mode: AiCreativeMode.videoIdea,
             selectedRecordIds: const ['record-explicitly-selected'],
@@ -635,9 +665,33 @@ class _CountingAiCreativeService implements AiCreativeService {
   int calls = 0;
 
   @override
+  AiServiceAvailability get availability => AiServiceAvailability.configured;
+
+  @override
   Stream<AiChatEvent> sendMessage(AiCreativeRequest request) {
     calls += 1;
     return const Stream.empty();
+  }
+}
+
+class _ReplyingAiCreativeService implements AiCreativeService {
+  int calls = 0;
+
+  @override
+  AiServiceAvailability get availability => AiServiceAvailability.configured;
+
+  @override
+  Stream<AiChatEvent> sendMessage(AiCreativeRequest request) async* {
+    calls += 1;
+    yield AiChatStarted(conversationId: request.conversationId);
+    yield AiChatCompleted(
+      response: AiCreativeResponse(
+        conversationId: request.conversationId,
+        messageId: 'assistant-from-service',
+        assistantText: '这是后端服务返回的旁白',
+        createdAt: DateTime.utc(2026, 9, 1, 8),
+      ),
+    );
   }
 }
 

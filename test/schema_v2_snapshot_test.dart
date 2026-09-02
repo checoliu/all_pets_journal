@@ -12,8 +12,8 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 const _now = 1738312215000;
 
 void main() {
-  test('真实 v2 文件迁移到 v3 后保留全部 D2 数据和偏好', () async {
-    final directory = await Directory.systemTemp.createTemp('all-pets-v2-v3-');
+  test('真实 v2 文件迁移到当前 v4 后保留全部 D2 数据和偏好', () async {
+    final directory = await Directory.systemTemp.createTemp('all-pets-v2-v4-');
     addTearDown(() => directory.delete(recursive: true));
     final file = File('${directory.path}/migration.sqlite');
     _createV2Fixture(file);
@@ -22,13 +22,19 @@ void main() {
     addTearDown(database.close);
     await database.verifyOpen();
 
-    expect(database.schemaVersion, 3);
+    expect(database.schemaVersion, 4);
+    expect(
+      (await database.customSelect('PRAGMA user_version').getSingle())
+          .read<int>('user_version'),
+      4,
+    );
     expect(await _count(database, 'pets'), 1);
     expect(await _count(database, 'pet_records'), 1);
     expect(await _count(database, 'reminders'), 1);
     expect(await _count(database, 'care_tasks'), 1);
     expect(await _count(database, 'care_completions'), 1);
     expect(await _count(database, 'media_assets'), 0);
+    expect(await _count(database, 'pet_record_media'), 0);
     final pet = await database.select(database.pets).getSingle();
     expect(pet.id, 'pet-v2');
     expect(pet.avatarMediaId, isNull);

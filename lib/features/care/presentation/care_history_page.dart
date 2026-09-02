@@ -37,7 +37,7 @@ class CareHistoryPage extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '当前为本地演示数据，App 重启后会恢复初始状态。',
+                '照护历史保存在当前设备，不会自动同步到云端。',
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),

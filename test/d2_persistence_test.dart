@@ -266,8 +266,8 @@ void main() {
     });
   });
 
-  test('旧版文件库迁移到当前 schema 且保留原数据', () async {
-    final directory = await Directory.systemTemp.createTemp('all-pets-v1-v2-');
+  test('真实 v1 文件迁移到当前 schema v4 且保留原数据', () async {
+    final directory = await Directory.systemTemp.createTemp('all-pets-v1-v4-');
     addTearDown(() => directory.delete(recursive: true));
     final file = File('${directory.path}/migration.sqlite');
     final v1 = _V1FixtureDatabase(NativeDatabase(file));
@@ -301,20 +301,29 @@ void main() {
         );
     await v1.close();
 
-    final v2 = AppDatabase(NativeDatabase(file));
-    addTearDown(v2.close);
-    await v2.verifyOpen();
-    expect(v2.schemaVersion, 3);
-    expect(await _count(v2, 'pets'), 2);
+    final migrated = AppDatabase(NativeDatabase(file));
+    addTearDown(migrated.close);
+    await migrated.verifyOpen();
+    expect(migrated.schemaVersion, 4);
     expect(
-      (await v2.select(v2.pets).get()).where((row) => row.deletedAt != null),
+      (await migrated.customSelect('PRAGMA user_version').getSingle())
+          .read<int>('user_version'),
+      4,
+    );
+    expect(await _count(migrated, 'pets'), 2);
+    expect(
+      (await migrated.select(migrated.pets).get()).where(
+        (row) => row.deletedAt != null,
+      ),
       hasLength(1),
     );
-    final preferences = await v2.select(v2.userPreferenceEntries).getSingle();
+    final preferences = await migrated
+        .select(migrated.userPreferenceEntries)
+        .getSingle();
     expect(preferences.currentPetId, activePet.id);
     expect(preferences.weightUnitPreference, 'g');
     expect(
-      await AppMetadataRepository(v2).getValue(metadataLocalActorId),
+      await AppMetadataRepository(migrated).getValue(metadataLocalActorId),
       '11111111-1111-4111-8111-111111111111',
     );
     for (final table in [
@@ -323,8 +332,9 @@ void main() {
       'care_tasks',
       'care_completions',
     ]) {
-      expect(await _count(v2, table), 0);
+      expect(await _count(migrated, table), 0);
     }
+    expect(await _count(migrated, 'pet_record_media'), 0);
   });
 
   group('local actor and recurrence', () {

@@ -3347,6 +3347,338 @@ class PetRecordsCompanion extends UpdateCompanion<PetRecordRow> {
   }
 }
 
+class $PetRecordMediaLinksTable extends PetRecordMediaLinks
+    with TableInfo<$PetRecordMediaLinksTable, PetRecordMediaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PetRecordMediaLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<String> recordId = GeneratedColumn<String>(
+    'record_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pet_records (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _mediaAssetIdMeta = const VerificationMeta(
+    'mediaAssetId',
+  );
+  @override
+  late final GeneratedColumn<String> mediaAssetId = GeneratedColumn<String>(
+    'media_asset_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_assets (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    recordId,
+    mediaAssetId,
+    sortOrder,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pet_record_media';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PetRecordMediaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordIdMeta);
+    }
+    if (data.containsKey('media_asset_id')) {
+      context.handle(
+        _mediaAssetIdMeta,
+        mediaAssetId.isAcceptableOrUnknown(
+          data['media_asset_id']!,
+          _mediaAssetIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaAssetIdMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {recordId, mediaAssetId};
+  @override
+  PetRecordMediaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PetRecordMediaRow(
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_id'],
+      )!,
+      mediaAssetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_asset_id'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PetRecordMediaLinksTable createAlias(String alias) {
+    return $PetRecordMediaLinksTable(attachedDatabase, alias);
+  }
+}
+
+class PetRecordMediaRow extends DataClass
+    implements Insertable<PetRecordMediaRow> {
+  final String recordId;
+  final String mediaAssetId;
+  final int sortOrder;
+  final DateTime createdAt;
+  const PetRecordMediaRow({
+    required this.recordId,
+    required this.mediaAssetId,
+    required this.sortOrder,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['record_id'] = Variable<String>(recordId);
+    map['media_asset_id'] = Variable<String>(mediaAssetId);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PetRecordMediaLinksCompanion toCompanion(bool nullToAbsent) {
+    return PetRecordMediaLinksCompanion(
+      recordId: Value(recordId),
+      mediaAssetId: Value(mediaAssetId),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PetRecordMediaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PetRecordMediaRow(
+      recordId: serializer.fromJson<String>(json['recordId']),
+      mediaAssetId: serializer.fromJson<String>(json['mediaAssetId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'recordId': serializer.toJson<String>(recordId),
+      'mediaAssetId': serializer.toJson<String>(mediaAssetId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PetRecordMediaRow copyWith({
+    String? recordId,
+    String? mediaAssetId,
+    int? sortOrder,
+    DateTime? createdAt,
+  }) => PetRecordMediaRow(
+    recordId: recordId ?? this.recordId,
+    mediaAssetId: mediaAssetId ?? this.mediaAssetId,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PetRecordMediaRow copyWithCompanion(PetRecordMediaLinksCompanion data) {
+    return PetRecordMediaRow(
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
+      mediaAssetId: data.mediaAssetId.present
+          ? data.mediaAssetId.value
+          : this.mediaAssetId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PetRecordMediaRow(')
+          ..write('recordId: $recordId, ')
+          ..write('mediaAssetId: $mediaAssetId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(recordId, mediaAssetId, sortOrder, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PetRecordMediaRow &&
+          other.recordId == this.recordId &&
+          other.mediaAssetId == this.mediaAssetId &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt);
+}
+
+class PetRecordMediaLinksCompanion extends UpdateCompanion<PetRecordMediaRow> {
+  final Value<String> recordId;
+  final Value<String> mediaAssetId;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PetRecordMediaLinksCompanion({
+    this.recordId = const Value.absent(),
+    this.mediaAssetId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PetRecordMediaLinksCompanion.insert({
+    required String recordId,
+    required String mediaAssetId,
+    required int sortOrder,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : recordId = Value(recordId),
+       mediaAssetId = Value(mediaAssetId),
+       sortOrder = Value(sortOrder),
+       createdAt = Value(createdAt);
+  static Insertable<PetRecordMediaRow> custom({
+    Expression<String>? recordId,
+    Expression<String>? mediaAssetId,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (recordId != null) 'record_id': recordId,
+      if (mediaAssetId != null) 'media_asset_id': mediaAssetId,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PetRecordMediaLinksCompanion copyWith({
+    Value<String>? recordId,
+    Value<String>? mediaAssetId,
+    Value<int>? sortOrder,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PetRecordMediaLinksCompanion(
+      recordId: recordId ?? this.recordId,
+      mediaAssetId: mediaAssetId ?? this.mediaAssetId,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (recordId.present) {
+      map['record_id'] = Variable<String>(recordId.value);
+    }
+    if (mediaAssetId.present) {
+      map['media_asset_id'] = Variable<String>(mediaAssetId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PetRecordMediaLinksCompanion(')
+          ..write('recordId: $recordId, ')
+          ..write('mediaAssetId: $mediaAssetId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RemindersTable extends Reminders
     with TableInfo<$RemindersTable, ReminderRow> {
   @override
@@ -6024,6 +6356,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $UserPreferenceEntriesTable userPreferenceEntries =
       $UserPreferenceEntriesTable(this);
   late final $PetRecordsTable petRecords = $PetRecordsTable(this);
+  late final $PetRecordMediaLinksTable petRecordMediaLinks =
+      $PetRecordMediaLinksTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
   late final $CareTasksTable careTasks = $CareTasksTable(this);
   late final $CareCompletionsTable careCompletions = $CareCompletionsTable(
@@ -6048,6 +6382,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index petRecordsPetTypeHistoryIdx = Index(
     'pet_records_pet_type_history_idx',
     'CREATE INDEX pet_records_pet_type_history_idx ON pet_records (pet_id, record_type, deleted_at, occurred_at)',
+  );
+  late final Index petRecordMediaRecordOrderUniqueIdx = Index(
+    'pet_record_media_record_order_unique_idx',
+    'CREATE UNIQUE INDEX pet_record_media_record_order_unique_idx ON pet_record_media (record_id, sort_order)',
+  );
+  late final Index petRecordMediaMediaReferenceIdx = Index(
+    'pet_record_media_media_reference_idx',
+    'CREATE INDEX pet_record_media_media_reference_idx ON pet_record_media (media_asset_id)',
   );
   late final Index remindersPetScheduleIdx = Index(
     'reminders_pet_schedule_idx',
@@ -6095,6 +6437,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pets,
     userPreferenceEntries,
     petRecords,
+    petRecordMediaLinks,
     reminders,
     careTasks,
     careCompletions,
@@ -6103,6 +6446,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     petsOperationIdUniqueIdx,
     petRecordsPetTimelineIdx,
     petRecordsPetTypeHistoryIdx,
+    petRecordMediaRecordOrderUniqueIdx,
+    petRecordMediaMediaReferenceIdx,
     remindersPetScheduleIdx,
     careTasksPetStatusScheduleIdx,
     careTasksStatusDueIdx,
@@ -6341,6 +6686,27 @@ final class $$MediaAssetsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PetRecordMediaLinksTable, List<PetRecordMediaRow>>
+  _petRecordMediaLinksRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.petRecordMediaLinks,
+        aliasName: 'media_assets__id__pet_record_media__media_asset_id',
+      );
+
+  $$PetRecordMediaLinksTableProcessedTableManager get petRecordMediaLinksRefs {
+    final manager = $$PetRecordMediaLinksTableTableManager(
+      $_db,
+      $_db.petRecordMediaLinks,
+    ).filter((f) => f.mediaAssetId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _petRecordMediaLinksRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$MediaAssetsTableFilterComposer
@@ -6403,6 +6769,31 @@ class $$MediaAssetsTableFilterComposer
           }) => $$PetsTableFilterComposer(
             $db: $db,
             $table: $db.pets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> petRecordMediaLinksRefs(
+    Expression<bool> Function($$PetRecordMediaLinksTableFilterComposer f) f,
+  ) {
+    final $$PetRecordMediaLinksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.petRecordMediaLinks,
+      getReferencedColumn: (t) => t.mediaAssetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PetRecordMediaLinksTableFilterComposer(
+            $db: $db,
+            $table: $db.petRecordMediaLinks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6514,6 +6905,32 @@ class $$MediaAssetsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> petRecordMediaLinksRefs<T extends Object>(
+    Expression<T> Function($$PetRecordMediaLinksTableAnnotationComposer a) f,
+  ) {
+    final $$PetRecordMediaLinksTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.petRecordMediaLinks,
+          getReferencedColumn: (t) => t.mediaAssetId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PetRecordMediaLinksTableAnnotationComposer(
+                $db: $db,
+                $table: $db.petRecordMediaLinks,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$MediaAssetsTableTableManager
@@ -6529,7 +6946,7 @@ class $$MediaAssetsTableTableManager
           $$MediaAssetsTableUpdateCompanionBuilder,
           (MediaAssetRow, $$MediaAssetsTableReferences),
           MediaAssetRow,
-          PrefetchHooks Function({bool petsRefs})
+          PrefetchHooks Function({bool petsRefs, bool petRecordMediaLinksRefs})
         > {
   $$MediaAssetsTableTableManager(_$AppDatabase db, $MediaAssetsTable table)
     : super(
@@ -6590,34 +7007,63 @@ class $$MediaAssetsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({petsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (petsRefs) db.pets],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (petsRefs)
-                    await $_getPrefetchedData<
-                      MediaAssetRow,
-                      $MediaAssetsTable,
-                      PetRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$MediaAssetsTableReferences
-                          ._petsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$MediaAssetsTableReferences(db, table, p0).petsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.avatarMediaId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({petsRefs = false, petRecordMediaLinksRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (petsRefs) db.pets,
+                    if (petRecordMediaLinksRefs) db.petRecordMediaLinks,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (petsRefs)
+                        await $_getPrefetchedData<
+                          MediaAssetRow,
+                          $MediaAssetsTable,
+                          PetRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaAssetsTableReferences
+                              ._petsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaAssetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).petsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.avatarMediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (petRecordMediaLinksRefs)
+                        await $_getPrefetchedData<
+                          MediaAssetRow,
+                          $MediaAssetsTable,
+                          PetRecordMediaRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaAssetsTableReferences
+                              ._petRecordMediaLinksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaAssetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).petRecordMediaLinksRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaAssetId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6634,7 +7080,7 @@ typedef $$MediaAssetsTableProcessedTableManager =
       $$MediaAssetsTableUpdateCompanionBuilder,
       (MediaAssetRow, $$MediaAssetsTableReferences),
       MediaAssetRow,
-      PrefetchHooks Function({bool petsRefs})
+      PrefetchHooks Function({bool petsRefs, bool petRecordMediaLinksRefs})
     >;
 typedef $$PetsTableCreateCompanionBuilder =
     PetsCompanion Function({
@@ -8231,6 +8677,27 @@ final class $$PetRecordsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$PetRecordMediaLinksTable, List<PetRecordMediaRow>>
+  _petRecordMediaLinksRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.petRecordMediaLinks,
+        aliasName: 'pet_records__id__pet_record_media__record_id',
+      );
+
+  $$PetRecordMediaLinksTableProcessedTableManager get petRecordMediaLinksRefs {
+    final manager = $$PetRecordMediaLinksTableTableManager(
+      $_db,
+      $_db.petRecordMediaLinks,
+    ).filter((f) => f.recordId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _petRecordMediaLinksRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PetRecordsTableFilterComposer
@@ -8323,6 +8790,31 @@ class $$PetRecordsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> petRecordMediaLinksRefs(
+    Expression<bool> Function($$PetRecordMediaLinksTableFilterComposer f) f,
+  ) {
+    final $$PetRecordMediaLinksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.petRecordMediaLinks,
+      getReferencedColumn: (t) => t.recordId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PetRecordMediaLinksTableFilterComposer(
+            $db: $db,
+            $table: $db.petRecordMediaLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -8498,6 +8990,32 @@ class $$PetRecordsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> petRecordMediaLinksRefs<T extends Object>(
+    Expression<T> Function($$PetRecordMediaLinksTableAnnotationComposer a) f,
+  ) {
+    final $$PetRecordMediaLinksTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.petRecordMediaLinks,
+          getReferencedColumn: (t) => t.recordId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PetRecordMediaLinksTableAnnotationComposer(
+                $db: $db,
+                $table: $db.petRecordMediaLinks,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$PetRecordsTableTableManager
@@ -8513,7 +9031,7 @@ class $$PetRecordsTableTableManager
           $$PetRecordsTableUpdateCompanionBuilder,
           (PetRecordRow, $$PetRecordsTableReferences),
           PetRecordRow,
-          PrefetchHooks Function({bool petId})
+          PrefetchHooks Function({bool petId, bool petRecordMediaLinksRefs})
         > {
   $$PetRecordsTableTableManager(_$AppDatabase db, $PetRecordsTable table)
     : super(
@@ -8598,7 +9116,422 @@ class $$PetRecordsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({petId = false}) {
+          prefetchHooksCallback:
+              ({petId = false, petRecordMediaLinksRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (petRecordMediaLinksRefs) db.petRecordMediaLinks,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (petId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.petId,
+                                    referencedTable: $$PetRecordsTableReferences
+                                        ._petIdTable(db),
+                                    referencedColumn:
+                                        $$PetRecordsTableReferences
+                                            ._petIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (petRecordMediaLinksRefs)
+                        await $_getPrefetchedData<
+                          PetRecordRow,
+                          $PetRecordsTable,
+                          PetRecordMediaRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PetRecordsTableReferences
+                              ._petRecordMediaLinksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PetRecordsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).petRecordMediaLinksRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.recordId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$PetRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PetRecordsTable,
+      PetRecordRow,
+      $$PetRecordsTableFilterComposer,
+      $$PetRecordsTableOrderingComposer,
+      $$PetRecordsTableAnnotationComposer,
+      $$PetRecordsTableCreateCompanionBuilder,
+      $$PetRecordsTableUpdateCompanionBuilder,
+      (PetRecordRow, $$PetRecordsTableReferences),
+      PetRecordRow,
+      PrefetchHooks Function({bool petId, bool petRecordMediaLinksRefs})
+    >;
+typedef $$PetRecordMediaLinksTableCreateCompanionBuilder =
+    PetRecordMediaLinksCompanion Function({
+      required String recordId,
+      required String mediaAssetId,
+      required int sortOrder,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$PetRecordMediaLinksTableUpdateCompanionBuilder =
+    PetRecordMediaLinksCompanion Function({
+      Value<String> recordId,
+      Value<String> mediaAssetId,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$PetRecordMediaLinksTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PetRecordMediaLinksTable,
+          PetRecordMediaRow
+        > {
+  $$PetRecordMediaLinksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PetRecordsTable _recordIdTable(_$AppDatabase db) =>
+      db.petRecords.createAlias('pet_record_media__record_id__pet_records__id');
+
+  $$PetRecordsTableProcessedTableManager get recordId {
+    final $_column = $_itemColumn<String>('record_id')!;
+
+    final manager = $$PetRecordsTableTableManager(
+      $_db,
+      $_db.petRecords,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recordIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MediaAssetsTable _mediaAssetIdTable(_$AppDatabase db) => db
+      .mediaAssets
+      .createAlias('pet_record_media__media_asset_id__media_assets__id');
+
+  $$MediaAssetsTableProcessedTableManager get mediaAssetId {
+    final $_column = $_itemColumn<String>('media_asset_id')!;
+
+    final manager = $$MediaAssetsTableTableManager(
+      $_db,
+      $_db.mediaAssets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mediaAssetIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PetRecordMediaLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $PetRecordMediaLinksTable> {
+  $$PetRecordMediaLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PetRecordsTableFilterComposer get recordId {
+    final $$PetRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.petRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PetRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.petRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MediaAssetsTableFilterComposer get mediaAssetId {
+    final $$MediaAssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaAssetId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PetRecordMediaLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $PetRecordMediaLinksTable> {
+  $$PetRecordMediaLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PetRecordsTableOrderingComposer get recordId {
+    final $$PetRecordsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.petRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PetRecordsTableOrderingComposer(
+            $db: $db,
+            $table: $db.petRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MediaAssetsTableOrderingComposer get mediaAssetId {
+    final $$MediaAssetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaAssetId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PetRecordMediaLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PetRecordMediaLinksTable> {
+  $$PetRecordMediaLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$PetRecordsTableAnnotationComposer get recordId {
+    final $$PetRecordsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recordId,
+      referencedTable: $db.petRecords,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PetRecordsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.petRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MediaAssetsTableAnnotationComposer get mediaAssetId {
+    final $$MediaAssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaAssetId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PetRecordMediaLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PetRecordMediaLinksTable,
+          PetRecordMediaRow,
+          $$PetRecordMediaLinksTableFilterComposer,
+          $$PetRecordMediaLinksTableOrderingComposer,
+          $$PetRecordMediaLinksTableAnnotationComposer,
+          $$PetRecordMediaLinksTableCreateCompanionBuilder,
+          $$PetRecordMediaLinksTableUpdateCompanionBuilder,
+          (PetRecordMediaRow, $$PetRecordMediaLinksTableReferences),
+          PetRecordMediaRow,
+          PrefetchHooks Function({bool recordId, bool mediaAssetId})
+        > {
+  $$PetRecordMediaLinksTableTableManager(
+    _$AppDatabase db,
+    $PetRecordMediaLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PetRecordMediaLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PetRecordMediaLinksTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PetRecordMediaLinksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> recordId = const Value.absent(),
+                Value<String> mediaAssetId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PetRecordMediaLinksCompanion(
+                recordId: recordId,
+                mediaAssetId: mediaAssetId,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String recordId,
+                required String mediaAssetId,
+                required int sortOrder,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PetRecordMediaLinksCompanion.insert(
+                recordId: recordId,
+                mediaAssetId: mediaAssetId,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PetRecordMediaLinksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({recordId = false, mediaAssetId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -8618,16 +9551,33 @@ class $$PetRecordsTableTableManager
                       dynamic
                     >
                   >(state) {
-                    if (petId) {
+                    if (recordId) {
                       state =
                           state.withJoin(
                                 currentTable: table,
-                                currentColumn: table.petId,
-                                referencedTable: $$PetRecordsTableReferences
-                                    ._petIdTable(db),
-                                referencedColumn: $$PetRecordsTableReferences
-                                    ._petIdTable(db)
-                                    .id,
+                                currentColumn: table.recordId,
+                                referencedTable:
+                                    $$PetRecordMediaLinksTableReferences
+                                        ._recordIdTable(db),
+                                referencedColumn:
+                                    $$PetRecordMediaLinksTableReferences
+                                        ._recordIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (mediaAssetId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaAssetId,
+                                referencedTable:
+                                    $$PetRecordMediaLinksTableReferences
+                                        ._mediaAssetIdTable(db),
+                                referencedColumn:
+                                    $$PetRecordMediaLinksTableReferences
+                                        ._mediaAssetIdTable(db)
+                                        .id,
                               )
                               as T;
                     }
@@ -8643,19 +9593,19 @@ class $$PetRecordsTableTableManager
       );
 }
 
-typedef $$PetRecordsTableProcessedTableManager =
+typedef $$PetRecordMediaLinksTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $PetRecordsTable,
-      PetRecordRow,
-      $$PetRecordsTableFilterComposer,
-      $$PetRecordsTableOrderingComposer,
-      $$PetRecordsTableAnnotationComposer,
-      $$PetRecordsTableCreateCompanionBuilder,
-      $$PetRecordsTableUpdateCompanionBuilder,
-      (PetRecordRow, $$PetRecordsTableReferences),
-      PetRecordRow,
-      PrefetchHooks Function({bool petId})
+      $PetRecordMediaLinksTable,
+      PetRecordMediaRow,
+      $$PetRecordMediaLinksTableFilterComposer,
+      $$PetRecordMediaLinksTableOrderingComposer,
+      $$PetRecordMediaLinksTableAnnotationComposer,
+      $$PetRecordMediaLinksTableCreateCompanionBuilder,
+      $$PetRecordMediaLinksTableUpdateCompanionBuilder,
+      (PetRecordMediaRow, $$PetRecordMediaLinksTableReferences),
+      PetRecordMediaRow,
+      PrefetchHooks Function({bool recordId, bool mediaAssetId})
     >;
 typedef $$RemindersTableCreateCompanionBuilder =
     RemindersCompanion Function({
@@ -10229,6 +11179,8 @@ class $AppDatabaseManager {
       $$UserPreferenceEntriesTableTableManager(_db, _db.userPreferenceEntries);
   $$PetRecordsTableTableManager get petRecords =>
       $$PetRecordsTableTableManager(_db, _db.petRecords);
+  $$PetRecordMediaLinksTableTableManager get petRecordMediaLinks =>
+      $$PetRecordMediaLinksTableTableManager(_db, _db.petRecordMediaLinks);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
   $$CareTasksTableTableManager get careTasks =>

@@ -7,6 +7,7 @@ import 'tables/care_completions_table.dart';
 import 'tables/care_tasks_table.dart';
 import 'tables/media_assets_table.dart';
 import 'tables/pet_records_table.dart';
+import 'tables/pet_record_media_table.dart';
 import 'tables/pets_table.dart';
 import 'tables/reminders_table.dart';
 import 'tables/user_preferences_table.dart';
@@ -20,6 +21,7 @@ part 'app_database.g.dart';
     Pets,
     UserPreferenceEntries,
     PetRecords,
+    PetRecordMediaLinks,
     Reminders,
     CareTasks,
     CareCompletions,
@@ -117,6 +119,9 @@ Future<void> runAppDatabaseMigration({
     if (!await _columnExists(database, 'pets', 'avatar_media_id')) {
       await migrator.addColumn(database.pets, database.pets.avatarMediaId);
     }
+  }
+  if (from < 4 && to >= 4) {
+    await migrator.createTable(database.petRecordMediaLinks);
   }
 }
 

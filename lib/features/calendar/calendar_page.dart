@@ -9,12 +9,13 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet_record.dart';
 import '../../models/pet_reminder.dart';
+import '../pets/widgets/persisted_pet_avatar.dart';
+import '../records/widgets/record_media_strip.dart';
 
 class CalendarPage extends ConsumerStatefulWidget {
   const CalendarPage({super.key});
@@ -75,7 +76,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             PageHeader(
               title: '日历',
               subtitle: '${pet.name}的记录与提醒',
-              trailing: PetAvatar(pet: pet, size: 44),
+              trailing: PersistedPetAvatar(pet: pet, size: 44),
             ),
             const SizedBox(height: AppSpacing.md),
             AppCard(
@@ -369,26 +370,33 @@ class _CalendarRecordTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: AppCard(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const CircleAvatar(
-              backgroundColor: AppColors.orangeSoft,
-              child: Icon(Icons.edit_note_rounded, color: AppColors.orange),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(record.title),
-                  Text(
-                    record.displayTypeLabel,
-                    style: Theme.of(context).textTheme.labelMedium,
+            Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: AppColors.orangeSoft,
+                  child: Icon(Icons.edit_note_rounded, color: AppColors.orange),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(record.title),
+                      Text(
+                        record.displayTypeLabel,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                if (record.valueLabel != null)
+                  AppTag(label: record.valueLabel!),
+              ],
             ),
-            if (record.valueLabel != null) AppTag(label: record.valueLabel!),
+            RecordMediaStrip(recordId: record.id),
           ],
         ),
       ),

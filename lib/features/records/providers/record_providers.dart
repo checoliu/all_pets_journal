@@ -1,15 +1,21 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_time_picker.dart';
 import '../../../models/pet_record.dart';
+import '../../../models/pet_record_media.dart';
 import '../../../models/weight_unit.dart';
 import '../../../core/persistence/mappers/pet_record_row_mapper.dart';
 import '../../../core/persistence/persistence_providers.dart';
+import '../../pets/media/pending_pet_photo.dart';
+import '../data/drift_record_media_repository.dart';
 import '../data/drift_record_repository.dart';
+import '../data/record_media_repository.dart';
 import '../data/record_repository.dart';
+import '../services/record_media_service.dart';
 
 final recordClockProvider = Provider<DateTime Function()>((ref) {
   return () => DateTime.now().toLocal();
@@ -52,6 +58,37 @@ final recordRepositoryProvider = Provider<RecordRepository>((ref) {
   );
 });
 
+final recordMediaRepositoryProvider = Provider<RecordMediaRepository>((ref) {
+  return DriftRecordMediaRepository(ref.watch(appDatabaseProvider));
+});
+
+final recordMediaServiceProvider = Provider<RecordMediaService?>((ref) {
+  final repository = ref.watch(recordRepositoryProvider);
+  if (repository is! PersistedRecordRepository) return null;
+  return RecordMediaService(
+    database: ref.watch(appDatabaseProvider),
+    recordRepository: repository,
+    recordMediaRepository: ref.watch(recordMediaRepositoryProvider),
+    mediaAssetRepository: ref.watch(mediaAssetRepositoryProvider),
+    mediaStorage: ref.watch(mediaStorageServiceProvider),
+    createMediaId: () => ref.read(idGeneratorProvider).next('record-media'),
+  );
+});
+
+final recordMediaForRecordProvider =
+    StreamProvider.family<List<PetRecordMedia>, String>((ref, recordId) {
+      return ref.watch(recordMediaRepositoryProvider).watchForRecord(recordId);
+    });
+
+final recordMediaBytesProvider = FutureProvider.family<Uint8List?, String>((
+  ref,
+  mediaId,
+) async {
+  final asset = await ref.watch(mediaAssetRepositoryProvider).getById(mediaId);
+  if (asset == null) return null;
+  return ref.watch(mediaStorageServiceProvider).read(asset.localStorageKey);
+});
+
 class RecordListNotifier extends Notifier<List<PetRecord>> {
   late RecordRepository _repository;
 
@@ -77,6 +114,7 @@ class RecordListNotifier extends Notifier<List<PetRecord>> {
     String? customTypeName,
     double? weightValue,
     WeightUnit? weightUnit,
+    List<PendingPetPhoto> photos = const [],
   }) async {
     final cleanOperationId = operationId.trim();
     final cleanTitle = title.trim();
@@ -115,10 +153,20 @@ class RecordListNotifier extends Notifier<List<PetRecord>> {
       weightValue: type == PetRecordType.weight ? weightValue : null,
       weightUnit: type == PetRecordType.weight ? weightUnit : null,
     );
-    if (_repository case final PersistedRecordRepository persisted) {
-      final created = await persisted.create(record);
+    if (_repository is PersistedRecordRepository) {
+      final service = ref.read(recordMediaServiceProvider);
+      if (service == null) {
+        throw StateError('记录媒体服务不可用');
+      }
+      final created = await service.createRecord(
+        record: record,
+        photos: photos,
+      );
       state = _snapshot();
       return created;
+    }
+    if (photos.isNotEmpty) {
+      throw StateError('当前记录仓储不支持照片持久化');
     }
     if (!_repository.addIfAbsent(record)) return _repository.getById(id);
     state = _snapshot();

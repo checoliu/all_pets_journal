@@ -11,13 +11,17 @@ import '../../core/widgets/app_feedback.dart';
 import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/demo_data_notice.dart';
-import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
 import '../../models/pet_record.dart';
+import '../../models/pet_record_media.dart';
 import '../../models/weight_unit.dart';
+import '../pets/media/pending_pet_photo.dart';
+import '../pets/media/pet_photo_picker.dart';
+import '../pets/media/pet_photo_picker_provider.dart';
+import '../pets/widgets/persisted_pet_avatar.dart';
 import 'providers/record_providers.dart';
 import 'services/weight_unit_resolver.dart';
 
@@ -43,6 +47,8 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
   bool _weightDefaultInitialized = false;
   bool _showWeightUnitError = false;
   bool _isSubmitting = false;
+  bool _isPickingPhoto = false;
+  final List<PendingPetPhoto> _photos = [];
 
   @override
   void initState() {
@@ -107,6 +113,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
             weightUnit: recordType == PetRecordType.weight
                 ? _selectedWeightUnit
                 : null,
+            photos: List.unmodifiable(_photos),
           );
     } on Exception {
       if (!mounted) {
@@ -130,6 +137,30 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
     } else {
       context.go('/home');
     }
+  }
+
+  Future<void> _pickPhoto() async {
+    if (_isSubmitting || _isPickingPhoto || _photos.length >= maxRecordPhotos) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _isPickingPhoto = true);
+    try {
+      final selected = await ref.read(petPhotoPickerProvider).pickFromGallery();
+      if (!mounted || selected == null) return;
+      setState(() => _photos.add(selected));
+    } on PetPhotoPickerException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } on Object {
+      if (mounted) _showMessage('照片没有读取成功，请换一张重试');
+    } finally {
+      if (mounted) setState(() => _isPickingPhoto = false);
+    }
+  }
+
+  void _removePhoto(int index) {
+    if (_isSubmitting || _isPickingPhoto) return;
+    setState(() => _photos.removeAt(index));
   }
 
   Future<void> _selectOccurredAt() async {
@@ -228,7 +259,6 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
       '疫苗',
       '驱虫',
       '用药',
-      '照片',
       '自定义',
     }.toList();
     if (recordTypeFromLabel(_selectedType) == PetRecordType.weight &&
@@ -276,7 +306,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                 color: Color(pet.avatarColorValue).withValues(alpha: 0.3),
                 child: Row(
                   children: [
-                    PetAvatar(pet: pet, size: 54),
+                    PersistedPetAvatar(pet: pet, size: 54),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Column(
@@ -301,7 +331,7 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
               const SizedBox(height: AppSpacing.sm),
               const DemoDataNotice(
                 key: Key('record-demo-data-notice'),
-                message: '记录将保存在当前设备；图片附件尚未开放。',
+                message: '记录与所选照片保存在当前设备，不会自动上传。',
               ),
               const SizedBox(height: AppSpacing.lg),
               AppChoiceField<String>(
@@ -495,42 +525,12 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              AppCard(
-                key: const Key('record-image-unavailable'),
-                color: AppColors.cream,
-                child: Semantics(
-                  container: true,
-                  enabled: false,
-                  label: '添加图片，暂不可用',
-                  child: const ExcludeSemantics(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppScaledIcon(
-                          Icons.add_photo_alternate_outlined,
-                          color: AppColors.inkMuted,
-                        ),
-                        SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '添加图片',
-                                style: TextStyle(color: AppColors.inkMuted),
-                              ),
-                              SizedBox(height: AppSpacing.xxs),
-                              Text(
-                                '暂不可用',
-                                style: TextStyle(color: AppColors.inkMuted),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              _RecordPhotoDraftSection(
+                photos: _photos,
+                isPicking: _isPickingPhoto,
+                enabled: !_isSubmitting,
+                onAdd: _pickPhoto,
+                onRemove: _removePhoto,
               ),
               const SizedBox(height: AppSpacing.lg),
               AppButton(
@@ -543,6 +543,202 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RecordPhotoDraftSection extends StatelessWidget {
+  const _RecordPhotoDraftSection({
+    required this.photos,
+    required this.isPicking,
+    required this.enabled,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final List<PendingPetPhoto> photos;
+  final bool isPicking;
+  final bool enabled;
+  final VoidCallback onAdd;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final canAdd = enabled && !isPicking && photos.length < maxRecordPhotos;
+    return AppCard(
+      key: const Key('record-photo-draft'),
+      color: AppColors.cream,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const AppScaledIcon(
+                Icons.photo_library_outlined,
+                color: AppColors.orangeText,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '记录照片',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      photos.isEmpty
+                          ? '可以逐张添加，最多 $maxRecordPhotos 张'
+                          : '${photos.length}/$maxRecordPhotos 张 · 保存记录后一起保留',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (var index = 0; index < photos.length; index++)
+                _DraftPhotoTile(
+                  key: Key('record-photo-$index'),
+                  photo: photos[index],
+                  index: index,
+                  enabled: enabled && !isPicking,
+                  onRemove: onRemove,
+                ),
+              if (photos.length < maxRecordPhotos)
+                Semantics(
+                  button: true,
+                  label: '添加照片',
+                  enabled: canAdd,
+                  child: InkWell(
+                    key: const Key('add-record-photo'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: canAdd ? onAdd : null,
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: AppColors.warmSurface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: AppColors.orange.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: isPicking
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                  color: AppColors.orangeText,
+                                  size: 24,
+                                ),
+                                SizedBox(height: AppSpacing.xxs),
+                                Text(
+                                  '添加照片',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (photos.length >= maxRecordPhotos) ...[
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              '已达到最多 $maxRecordPhotos 张照片',
+              key: Key('record-photo-limit'),
+              style: TextStyle(color: AppColors.inkMuted),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DraftPhotoTile extends StatelessWidget {
+  const _DraftPhotoTile({
+    super.key,
+    required this.photo,
+    required this.index,
+    required this.enabled,
+    required this.onRemove,
+  });
+
+  final PendingPetPhoto photo;
+  final int index;
+  final bool enabled;
+  final ValueChanged<int> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '待保存照片 ${index + 1}',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.memory(
+              photo.bytes,
+              width: 88,
+              height: 88,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const ColoredBox(
+                color: AppColors.blueSoft,
+                child: SizedBox(
+                  width: 88,
+                  height: 88,
+                  child: AppScaledIcon(
+                    Icons.broken_image_outlined,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: -8,
+            top: -8,
+            child: Semantics(
+              button: true,
+              label: '移除照片 ${index + 1}',
+              child: IconButton.filled(
+                key: Key('remove-record-photo-$index'),
+                onPressed: enabled ? () => onRemove(index) : null,
+                icon: const Icon(Icons.close_rounded, size: 17),
+                tooltip: '移除照片',
+                visualDensity: VisualDensity.compact,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.warmSurface,
+                  foregroundColor: AppColors.ink,
+                  minimumSize: const Size(32, 32),
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -12,6 +12,7 @@ class DatabaseResetService {
       await _database.delete(_database.careCompletions).go();
       await _database.delete(_database.careTasks).go();
       await _database.delete(_database.reminders).go();
+      await _database.delete(_database.petRecordMediaLinks).go();
       await _database.delete(_database.petRecords).go();
       await _database.delete(_database.userPreferenceEntries).go();
       await _database.delete(_database.pets).go();

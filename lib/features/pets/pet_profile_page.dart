@@ -11,6 +11,7 @@ import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet.dart';
+import '../records/widgets/record_media_strip.dart';
 import 'widgets/pet_photo_action_avatar.dart';
 
 class PetProfilePage extends ConsumerWidget {
@@ -152,39 +153,45 @@ class PetProfilePage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             for (final record in records) ...[
               AppCard(
-                child: Row(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: AppColors.orangeSoft,
-                      child: Icon(
-                        Icons.auto_stories_outlined,
-                        color: AppColors.orange,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            record.title,
-                            style: Theme.of(context).textTheme.titleMedium,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: AppColors.orangeSoft,
+                          child: Icon(
+                            Icons.auto_stories_outlined,
+                            color: AppColors.orange,
                           ),
-                          if (record.content.isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(record.content),
-                          ],
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            '${record.occurredAt.month}月${record.occurredAt.day}日 · ${record.displayTypeLabel}',
-                            style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                record.title,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              if (record.content.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.xxs),
+                                Text(record.content),
+                              ],
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                '${record.occurredAt.month}月${record.occurredAt.day}日 · ${record.displayTypeLabel}',
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                        if (record.valueLabel != null)
+                          AppTag(label: record.valueLabel!),
+                      ],
                     ),
-                    if (record.valueLabel != null)
-                      AppTag(label: record.valueLabel!),
+                    RecordMediaStrip(recordId: record.id),
                   ],
                 ),
               ),

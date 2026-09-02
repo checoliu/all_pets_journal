@@ -5,6 +5,9 @@ class UnavailableAiCreativeService implements AiCreativeService {
   const UnavailableAiCreativeService();
 
   @override
+  AiServiceAvailability get availability => AiServiceAvailability.unavailable;
+
+  @override
   Stream<AiChatEvent> sendMessage(AiCreativeRequest request) async* {
     yield const AiChatFailed(
       code: AiCreativeFailureCode.serviceNotConfigured,

@@ -51,9 +51,22 @@ class DriftMediaAssetRepository implements MediaAssetRepository {
   }
 
   @override
+  Future<int> countRecordReferences(String id) async {
+    final count = _database.petRecordMediaLinks.recordId.count();
+    final query = _database.selectOnly(_database.petRecordMediaLinks)
+      ..addColumns([count])
+      ..where(_database.petRecordMediaLinks.mediaAssetId.equals(id));
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  @override
+  Future<int> countAllReferences(String id) async =>
+      await countPetReferences(id) + await countRecordReferences(id);
+
+  @override
   Future<bool> deleteIfUnreferenced(String id) {
     return _database.transaction(() async {
-      if (await countPetReferences(id) != 0) return false;
+      if (await countAllReferences(id) != 0) return false;
       return (_database.delete(_database.mediaAssets)
             ..where((table) => table.id.equals(id)))
           .go()

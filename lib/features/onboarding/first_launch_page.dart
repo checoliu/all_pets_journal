@@ -133,7 +133,7 @@ class _FirstLaunchPageState extends ConsumerState<FirstLaunchPage> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   const Text(
-                    '宠物档案与偏好保存在当前设备；记录、提醒和今日照护在本阶段仍是演示数据。',
+                    '宠物档案、记录、提醒与照护数据保存在当前设备，不会自动同步到云端。',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.inkMuted, fontSize: 12),
                   ),

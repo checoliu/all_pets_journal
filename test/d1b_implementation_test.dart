@@ -129,31 +129,21 @@ void main() {
     await _pump(tester, container, initialLocation: '/records/add');
 
     expect(find.byKey(const Key('record-demo-data-notice')), findsOneWidget);
-    expect(find.textContaining('记录将保存在当前设备'), findsOneWidget);
-    expect(find.textContaining('图片附件尚未开放'), findsOneWidget);
+    expect(find.textContaining('记录与所选照片保存在当前设备'), findsOneWidget);
+    expect(find.textContaining('不会自动上传'), findsOneWidget);
   });
 
-  testWidgets('添加图片明确不可用且不会产生阻挡提交的提示', (tester) async {
+  testWidgets('添加记录提供真实照片草稿入口且不再显示占位状态', (tester) async {
     final semantics = tester.ensureSemantics();
     final container = _container();
     await _pump(tester, container, initialLocation: '/records/add');
 
-    final imageEntry = find.byKey(const Key('record-image-unavailable'));
-    await tester.ensureVisible(imageEntry);
-    final card = tester.widget<AppCard>(imageEntry);
-    expect(card.onTap, isNull);
-    expect(
-      find.descendant(
-        of: imageEntry,
-        matching: find.byIcon(Icons.chevron_right_rounded),
-      ),
-      findsNothing,
-    );
-    expect(find.bySemanticsLabel('添加图片，暂不可用'), findsOneWidget);
-
-    await tester.tap(imageEntry, warnIfMissed: false);
-    await tester.pump();
-    expect(find.byType(SnackBar), findsNothing);
+    final photoDraft = find.byKey(const Key('record-photo-draft'));
+    await tester.ensureVisible(photoDraft);
+    expect(photoDraft, findsOneWidget);
+    expect(find.byKey(const Key('add-record-photo')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('添加照片')), findsAtLeastNWidgets(1));
+    expect(find.text('暂不可用'), findsNothing);
     expect(find.byKey(const Key('save-record-button')), findsOneWidget);
     semantics.dispose();
   });

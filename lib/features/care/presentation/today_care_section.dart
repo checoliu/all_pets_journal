@@ -49,8 +49,8 @@ class TodayCareSection extends ConsumerWidget {
         ),
         Text(
           scope == CareTaskScope.currentPet
-              ? '仅显示${currentPet.name}的任务 · 本地演示，重启后恢复'
-              : '正在查看全部宠物 · 本地演示，重启后恢复',
+              ? '仅显示${currentPet.name}的任务 · 保存在当前设备'
+              : '正在查看全部宠物 · 保存在当前设备',
           style: Theme.of(
             context,
           ).textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),

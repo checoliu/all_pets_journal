@@ -10,13 +10,13 @@ import '../../core/widgets/app_feedback.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/demo_data_notice.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
 import '../../models/pet_reminder.dart';
 import '../../models/care_task.dart';
 import '../care/providers/care_providers.dart';
+import '../pets/widgets/persisted_pet_avatar.dart';
 import 'providers/reminder_providers.dart';
 
 class RemindersPage extends ConsumerStatefulWidget {
@@ -64,7 +64,7 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
             PageHeader(
               title: '${pet.name}的待办',
               subtitle: '按实际安排管理，不自动生成医疗周期。',
-              trailing: PetAvatar(pet: pet, size: 48),
+              trailing: PersistedPetAvatar(pet: pet, size: 48),
             ),
             const SizedBox(height: AppSpacing.sm),
             const DemoDataNotice(

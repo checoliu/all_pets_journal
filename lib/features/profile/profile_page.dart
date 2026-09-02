@@ -7,10 +7,10 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
-import '../../core/widgets/pet_avatar.dart';
 import '../../core/widgets/responsive_page.dart';
 import '../../core/widgets/status_views.dart';
 import '../../data/mock/mock_providers.dart';
+import '../pets/widgets/persisted_pet_avatar.dart';
 import '../settings/settings_section.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -82,7 +82,7 @@ class ProfilePage extends ConsumerWidget {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      PetAvatar(pet: pet, size: 52),
+                      PersistedPetAvatar(pet: pet, size: 52),
                       Positioned(
                         right: -8,
                         bottom: -4,

@@ -200,13 +200,13 @@ void main() {
     });
   });
 
-  group('schema v2 与 Mapper', () {
-    test('全新创建 schema v2 且包含完整业务表', () async {
+  group('当前 schema 与 Mapper', () {
+    test('全新创建当前 schema v4 且包含完整业务表', () async {
       final database = _memoryDatabase();
       addTearDown(database.close);
       await database.verifyOpen();
 
-      expect(database.schemaVersion, 3);
+      expect(database.schemaVersion, 4);
       final rows = await database
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
           .get();
@@ -215,9 +215,11 @@ void main() {
         names,
         containsAll([
           'app_metadata',
+          'media_assets',
           'pets',
           'user_preferences',
           'pet_records',
+          'pet_record_media',
           'reminders',
           'care_tasks',
           'care_completions',

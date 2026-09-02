@@ -9,7 +9,9 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/responsive_page.dart';
 import '../../pets/media/pet_photo_picker_provider.dart';
 import '../controllers/xiaowan_attachment_controller.dart';
+import '../controllers/xiaowan_conversation_controller.dart';
 import '../domain/ai_chat_models.dart';
+import '../providers/ai_providers.dart';
 import 'ai_composer.dart';
 import 'ai_message_bubble.dart';
 import 'xiaowan_mark.dart';
@@ -31,8 +33,9 @@ class _AiPageState extends ConsumerState<AiPage> {
 
   final _composerController = TextEditingController();
   final _composerFocusNode = FocusNode();
-  final List<AiChatMessage> _messages = [];
   late final XiaowanAttachmentController _attachmentController;
+  late final XiaowanConversationController _conversationController;
+  var _idSequence = 0;
 
   @override
   void initState() {
@@ -40,16 +43,45 @@ class _AiPageState extends ConsumerState<AiPage> {
     _attachmentController = XiaowanAttachmentController(
       ref.read(petPhotoPickerProvider),
     )..addListener(_handleAttachmentChanged);
+    _conversationController = XiaowanConversationController(
+      service: ref.read(aiCreativeServiceProvider),
+      attachmentUploader: ref.read(xiaowanAttachmentUploaderProvider),
+      idGenerator: _nextId,
+    )..addListener(_handleConversationChanged);
   }
 
   void _handleAttachmentChanged() {
+    _conversationController.updateDraft(
+      attachment: _attachmentController.attachment,
+    );
     if (mounted) setState(() {});
+  }
+
+  void _handleConversationChanged() {
+    if (!mounted) return;
+    final state = _conversationController.state;
+    if (state.draftText.isEmpty && _composerController.text.isNotEmpty) {
+      _composerController.clear();
+    }
+    if (state.draftAttachment == null &&
+        _attachmentController.attachment != null) {
+      _attachmentController.removePhoto();
+    }
+    setState(() {});
+  }
+
+  String _nextId() {
+    _idSequence += 1;
+    return 'xiaowan-${DateTime.now().microsecondsSinceEpoch}-$_idSequence';
   }
 
   @override
   void dispose() {
     _attachmentController
       ..removeListener(_handleAttachmentChanged)
+      ..dispose();
+    _conversationController
+      ..removeListener(_handleConversationChanged)
       ..dispose();
     _composerController.dispose();
     _composerFocusNode.dispose();
@@ -61,11 +93,18 @@ class _AiPageState extends ConsumerState<AiPage> {
       ..text = suggestion
       ..selection = TextSelection.collapsed(offset: suggestion.length);
     _composerFocusNode.requestFocus();
+    _conversationController.updateDraft(text: suggestion);
   }
+
+  Future<void> _send() => _conversationController.submit();
 
   @override
   Widget build(BuildContext context) {
-    final hasConversation = _messages.isNotEmpty;
+    final conversation = _conversationController.state;
+    final hasConversation = conversation.messages.isNotEmpty;
+    final isSending =
+        conversation.phase == XiaowanConversationPhase.submitting ||
+        conversation.phase == XiaowanConversationPhase.streaming;
     return Scaffold(
       key: const Key('ai-page'),
       backgroundColor: AppColors.warmWhite,
@@ -151,10 +190,17 @@ class _AiPageState extends ConsumerState<AiPage> {
                       ],
                     ),
                   ] else ...[
-                    for (final message in _messages) ...[
+                    for (final message in conversation.messages) ...[
                       AiMessageBubble(message: message),
                       const SizedBox(height: AppSpacing.sm),
                     ],
+                    if (conversation.failure case final failure?)
+                      _XiaowanFailureCard(
+                        failure: failure,
+                        onRetry: failure.retryable
+                            ? _conversationController.retry
+                            : null,
+                      ),
                   ],
                   const SizedBox(height: AppSpacing.xl),
                   Row(
@@ -191,9 +237,59 @@ class _AiPageState extends ConsumerState<AiPage> {
               attachmentError: _attachmentController.errorMessage,
               onPickAttachment: _attachmentController.pickPhoto,
               onRemoveAttachment: _attachmentController.removePhoto,
+              onChanged: (value) =>
+                  _conversationController.updateDraft(text: value),
+              onSend: _conversationController.canSubmit ? _send : null,
+              isSending: isSending,
+              sendUnavailableReason:
+                  _conversationController.state.phase ==
+                      XiaowanConversationPhase.unavailable
+                  ? '小万还在准备中'
+                  : '输入内容后即可发送',
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _XiaowanFailureCard extends StatelessWidget {
+  const _XiaowanFailureCard({required this.failure, required this.onRetry});
+
+  final AiChatFailed failure;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('xiaowan-send-failure'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: AppColors.orangeSoft.withValues(alpha: 0.42),
+          borderRadius: AppRadius.medium,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                failure.message,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
+              ),
+            ),
+            if (onRetry != null)
+              TextButton(
+                key: const Key('xiaowan-retry-button'),
+                onPressed: onRetry,
+                child: const Text('再试一次'),
+              ),
+          ],
+        ),
       ),
     );
   }

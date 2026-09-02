@@ -516,6 +516,13 @@ class _WriteThenThrowMediaAssetRepository implements MediaAssetRepository {
   Future<int> countPetReferences(String id) => delegate.countPetReferences(id);
 
   @override
+  Future<int> countRecordReferences(String id) =>
+      delegate.countRecordReferences(id);
+
+  @override
+  Future<int> countAllReferences(String id) => delegate.countAllReferences(id);
+
+  @override
   Future<bool> deleteIfUnreferenced(String id) =>
       delegate.deleteIfUnreferenced(id);
 
