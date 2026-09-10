@@ -21,7 +21,7 @@ class XiaowanConversationState {
     required this.phase,
     this.messages = const [],
     this.draftText = '',
-    this.draftAttachment,
+    this.draftAttachments = const [],
     this.failure,
     this.streamingText = '',
   });
@@ -29,7 +29,9 @@ class XiaowanConversationState {
   final XiaowanConversationPhase phase;
   final List<AiChatMessage> messages;
   final String draftText;
-  final XiaowanAttachmentDraft? draftAttachment;
+  final List<XiaowanAttachmentDraft> draftAttachments;
+  XiaowanAttachmentDraft? get draftAttachment =>
+      draftAttachments.isEmpty ? null : draftAttachments.first;
   final AiChatFailed? failure;
   final String streamingText;
 }
@@ -159,28 +161,41 @@ class XiaowanConversationController extends ChangeNotifier {
       return false;
     }
     final hasContent =
-        _state.draftText.trim().isNotEmpty || _state.draftAttachment != null;
+        _state.draftText.trim().isNotEmpty ||
+        _state.draftAttachments.isNotEmpty;
     if (!hasContent) return false;
-    return _state.draftAttachment == null ||
+    return _state.draftAttachments.isEmpty ||
         _attachmentUploader.availability ==
             XiaowanAttachmentUploadAvailability.configured;
   }
 
-  void updateDraft({String? text, Object? attachment = _unchangedAttachment}) {
-    final nextAttachment = identical(attachment, _unchangedAttachment)
-        ? _state.draftAttachment
-        : attachment as XiaowanAttachmentDraft?;
+  void updateDraft({
+    String? text,
+    List<XiaowanAttachmentDraft>? attachments,
+    Object? attachment = _unchangedAttachment,
+  }) {
+    assert(
+      attachments == null || identical(attachment, _unchangedAttachment),
+      'Use attachments or the legacy attachment parameter, not both.',
+    );
+    final nextAttachments = attachments != null
+        ? List<XiaowanAttachmentDraft>.unmodifiable(attachments)
+        : identical(attachment, _unchangedAttachment)
+        ? _state.draftAttachments
+        : attachment == null
+        ? const <XiaowanAttachmentDraft>[]
+        : <XiaowanAttachmentDraft>[attachment as XiaowanAttachmentDraft];
     final nextText = text ?? _state.draftText;
     _setState(
       XiaowanConversationState(
         phase: _service.availability == AiServiceAvailability.unavailable
             ? XiaowanConversationPhase.unavailable
-            : (nextText.trim().isNotEmpty || nextAttachment != null)
+            : (nextText.trim().isNotEmpty || nextAttachments.isNotEmpty)
             ? XiaowanConversationPhase.draftReady
             : XiaowanConversationPhase.idle,
         messages: _state.messages,
         draftText: nextText,
-        draftAttachment: nextAttachment,
+        draftAttachments: nextAttachments,
       ),
     );
   }
@@ -198,8 +213,7 @@ class XiaowanConversationController extends ChangeNotifier {
 
     try {
       final attachments = <AiAttachmentReference>[];
-      final draftAttachment = _state.draftAttachment;
-      if (draftAttachment != null) {
+      for (final draftAttachment in _state.draftAttachments) {
         attachments.add(
           await _attachmentUploader.upload(
             draftAttachment,
@@ -220,7 +234,9 @@ class XiaowanConversationController extends ChangeNotifier {
       final userMessage = AiChatMessage(
         id: request.userMessageId,
         role: AiChatRole.user,
-        content: request.userMessage.isEmpty ? '发送了一张照片' : request.userMessage,
+        content: request.userMessage.isEmpty
+            ? '发送了 ${request.attachments.length} 张照片'
+            : request.userMessage,
         createdAt: _clock(),
         attachments: request.attachments,
       );
@@ -323,7 +339,7 @@ class XiaowanConversationController extends ChangeNotifier {
         phase: phase,
         messages: _state.messages,
         draftText: _state.draftText,
-        draftAttachment: _state.draftAttachment,
+        draftAttachments: _state.draftAttachments,
         failure: _state.failure,
         streamingText: _state.streamingText,
       ),
@@ -336,7 +352,7 @@ class XiaowanConversationController extends ChangeNotifier {
         phase: XiaowanConversationPhase.failed,
         messages: _state.messages,
         draftText: _state.draftText,
-        draftAttachment: _state.draftAttachment,
+        draftAttachments: _state.draftAttachments,
         failure: failure,
         streamingText: _state.streamingText,
       ),

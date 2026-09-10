@@ -4,6 +4,8 @@ enum XiaowanAttachmentMediaType { image }
 
 enum XiaowanAttachmentSource { photoLibrary }
 
+const maxXiaowanImageAttachments = 9;
+
 class XiaowanAttachmentDraft {
   const XiaowanAttachmentDraft({
     required this.bytes,

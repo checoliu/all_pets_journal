@@ -93,6 +93,25 @@ void main() {
     expect(service.requests.single.userMessage, isEmpty);
   });
 
+  test('多张本页草稿依次转为后端引用且不丢失顺序', () async {
+    final service = _CompletingService();
+    final uploader = _RecordingUploader();
+    final controller = XiaowanConversationController(
+      service: service,
+      attachmentUploader: uploader,
+      idGenerator: _Ids().next,
+      clock: _clock,
+    );
+    addTearDown(controller.dispose);
+    controller.updateDraft(attachments: [_draft(), _draft()]);
+
+    await controller.submit();
+
+    expect(uploader.calls, 2);
+    expect(service.requests.single.attachments, hasLength(2));
+    expect(controller.state.draftAttachments, isEmpty);
+  });
+
   test('失败后的显式 retry 复用 request 且不重复用户消息', () async {
     final service = _FailThenCompleteService();
     final ids = _Ids();

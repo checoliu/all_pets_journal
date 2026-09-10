@@ -6,19 +6,39 @@ import '../domain/xiaowan_attachment_draft.dart';
 class XiaowanAttachmentController extends ChangeNotifier {
   XiaowanAttachmentController(this._picker);
 
+  static const maximumImageCount = maxXiaowanImageAttachments;
+
   final PetPhotoPicker _picker;
 
-  XiaowanAttachmentDraft? _attachment;
+  final List<XiaowanAttachmentDraft> _attachments = [];
   bool _isPicking = false;
   bool _isDisposed = false;
   String? _errorMessage;
 
-  XiaowanAttachmentDraft? get attachment => _attachment;
+  List<XiaowanAttachmentDraft> get attachments =>
+      List<XiaowanAttachmentDraft>.unmodifiable(_attachments);
+  XiaowanAttachmentDraft? get attachment =>
+      _attachments.isEmpty ? null : _attachments.first;
   bool get isPicking => _isPicking;
   bool get isSupported => _picker.isSupported;
+  bool get canAddPhoto => _attachments.length < maximumImageCount;
   String? get errorMessage => _errorMessage;
 
   Future<void> pickPhoto() async {
+    if (!canAddPhoto) {
+      _errorMessage = '最多添加 $maximumImageCount 张照片';
+      _notifyIfActive();
+      return;
+    }
+    await _pickPhoto();
+  }
+
+  Future<void> replacePhotoAt(int index) async {
+    if (index < 0 || index >= _attachments.length) return;
+    await _pickPhoto(replaceIndex: index);
+  }
+
+  Future<void> _pickPhoto({int? replaceIndex}) async {
     if (_isPicking || !isSupported) return;
     _isPicking = true;
     _errorMessage = null;
@@ -26,7 +46,7 @@ class XiaowanAttachmentController extends ChangeNotifier {
     try {
       final photo = await _picker.pickFromGallery();
       if (photo == null) return;
-      _attachment = XiaowanAttachmentDraft(
+      final attachment = XiaowanAttachmentDraft(
         bytes: photo.bytes,
         originalFileName: photo.originalFileName,
         mediaType: XiaowanAttachmentMediaType.image,
@@ -36,6 +56,11 @@ class XiaowanAttachmentController extends ChangeNotifier {
         fileSizeBytes: photo.bytes.lengthInBytes,
         source: XiaowanAttachmentSource.photoLibrary,
       );
+      if (replaceIndex == null) {
+        _attachments.add(attachment);
+      } else {
+        _attachments[replaceIndex] = attachment;
+      }
     } on PetPhotoPickerException {
       _errorMessage = '这张照片暂时没能添加，再试一张吧。';
     } on Object {
@@ -46,9 +71,21 @@ class XiaowanAttachmentController extends ChangeNotifier {
     }
   }
 
+  void removePhotoAt(int index) {
+    if (_isPicking || index < 0 || index >= _attachments.length) return;
+    _attachments.removeAt(index);
+    _errorMessage = null;
+    _notifyIfActive();
+  }
+
   void removePhoto() {
-    if (_isPicking || _attachment == null) return;
-    _attachment = null;
+    if (_attachments.isEmpty) return;
+    removePhotoAt(0);
+  }
+
+  void clearPhotos() {
+    if (_isPicking || _attachments.isEmpty) return;
+    _attachments.clear();
     _errorMessage = null;
     _notifyIfActive();
   }

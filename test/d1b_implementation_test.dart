@@ -15,6 +15,7 @@ import 'package:all_pets_journal/models/pet_record.dart';
 import 'package:all_pets_journal/models/pet_reminder.dart';
 import 'package:all_pets_journal/models/user_preferences.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:ui' show Tristate;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -461,22 +462,78 @@ void main() {
     expect(_contrast(AppColors.blueText, AppColors.blueSoft), greaterThan(4.5));
   });
 
-  testWidgets('猫和狗使用不同的原创物种图标', (tester) async {
+  testWidgets('物种图标使用可替换素材路径且不再由 CustomPainter 绘制', (tester) async {
+    const expectedPaths = {
+      PetSpecies.cat: 'assets/images/species/species_cat.png',
+      PetSpecies.dog: 'assets/images/species/species_dog.png',
+      PetSpecies.bird: 'assets/images/species/species_bird.png',
+      PetSpecies.aquatic: 'assets/images/species/species_aquatic.png',
+      PetSpecies.reptile: 'assets/images/species/species_reptile.png',
+      PetSpecies.turtle: 'assets/images/species/species_turtle.png',
+      PetSpecies.rodent: 'assets/images/species/species_rodent.png',
+      PetSpecies.other: 'assets/images/species/species_other.png',
+    };
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Row(
+      MaterialApp(
+        home: Wrap(
           children: [
-            PetSpeciesIcon(species: PetSpecies.cat, semanticLabel: '猫图标'),
-            PetSpeciesIcon(species: PetSpecies.dog, semanticLabel: '狗图标'),
+            for (final species in PetSpecies.values)
+              PetSpeciesIcon(
+                species: species,
+                semanticLabel: '${species.label}图标',
+              ),
           ],
         ),
       ),
     );
 
-    expect(find.byType(PetSpeciesIcon), findsNWidgets(2));
-    expect(find.bySemanticsLabel('猫图标'), findsOneWidget);
-    expect(find.bySemanticsLabel('狗图标'), findsOneWidget);
+    expect(
+      find.byType(PetSpeciesIcon),
+      findsNWidgets(PetSpecies.values.length),
+    );
+    expect(find.byType(Image), findsNWidgets(PetSpecies.values.length));
+    expect(
+      find.descendant(
+        of: find.byType(PetSpeciesIcon),
+        matching: find.byType(CustomPaint),
+      ),
+      findsNothing,
+    );
+    for (final entry in expectedPaths.entries) {
+      expect(find.bySemanticsLabel('${entry.key.label}图标'), findsOneWidget);
+      expect(PetSpeciesArtworkCatalog.assetPathFor(entry.key), entry.value);
+    }
   });
+
+  testWidgets('物种素材缺失时显示中性分类 fallback 且不崩溃', (tester) async {
+    await tester.pumpWidget(
+      DefaultAssetBundle(
+        bundle: _MissingSpeciesAssetBundle(),
+        child: const MaterialApp(
+          home: PetSpeciesIcon(
+            species: PetSpecies.reptile,
+            semanticLabel: '爬宠图标',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('pet-species-fallback-reptile')),
+      findsOneWidget,
+    );
+    expect(find.text('爬'), findsOneWidget);
+    expect(find.bySemanticsLabel('爬宠图标'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _MissingSpeciesAssetBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) {
+    throw FlutterError('Missing test asset: $key');
+  }
 }
 
 void _noop() {}

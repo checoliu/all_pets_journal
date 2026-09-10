@@ -7,6 +7,7 @@ import 'package:all_pets_journal/app/app.dart';
 import 'package:all_pets_journal/core/theme/app_colors.dart';
 import 'package:all_pets_journal/features/ai/domain/ai_chat_models.dart';
 import 'package:all_pets_journal/features/ai/controllers/xiaowan_attachment_controller.dart';
+import 'package:all_pets_journal/features/ai/presentation/ai_composer.dart';
 import 'package:all_pets_journal/features/ai/presentation/ai_message_bubble.dart';
 import 'package:all_pets_journal/features/ai/presentation/ai_sparkles_icon.dart';
 import 'package:all_pets_journal/features/ai/presentation/xiaowan_mark.dart';
@@ -180,6 +181,72 @@ void main() {
     expect(find.byType(AiMessageBubble), findsNothing);
   });
 
+  testWidgets('输入聚焦时显示轻量完成入口并可收起键盘', (tester) async {
+    await _pumpAiApp(tester);
+
+    await tester.tap(find.byKey(const Key('ai-composer-field')));
+    await tester.pump();
+
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('ai-composer-field')),
+    );
+    expect(field.focusNode?.hasFocus, isTrue);
+    expect(find.byKey(const Key('xiaowan-keyboard-toolbar')), findsOneWidget);
+    expect(find.byKey(const Key('xiaowan-keyboard-done')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('xiaowan-keyboard-done')));
+    await tester.pump();
+
+    expect(field.focusNode?.hasFocus, isFalse);
+    expect(find.byKey(const Key('xiaowan-keyboard-toolbar')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('点按 composer 外部可收起键盘', (tester) async {
+    await _pumpAiApp(tester);
+
+    await tester.tap(find.byKey(const Key('ai-composer-field')));
+    await tester.pump();
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('ai-composer-field')),
+    );
+    expect(field.focusNode?.hasFocus, isTrue);
+
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pump();
+
+    expect(field.focusNode?.hasFocus, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('输入聚焦时建议和附件操作仍可使用', (tester) async {
+    final picker = _FakePetPhotoPicker([_photo()]);
+    await _pumpAiApp(
+      tester,
+      overrides: [petPhotoPickerProvider.overrideWithValue(picker)],
+    );
+
+    await tester.tap(find.byKey(const Key('ai-composer-field')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ai-suggestion-1')));
+    await tester.pump();
+
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('ai-composer-field')),
+    );
+    expect(field.controller?.text, '想一个 3 镜头小脚本');
+    expect(find.byType(AiMessageBubble), findsNothing);
+
+    await tester.tap(find.byKey(const Key('ai-attachment-button')));
+    await tester.pumpAndSettle();
+
+    expect(picker.pickCalls, 1);
+    expect(find.byKey(const Key('xiaowan-attachment-preview')), findsOneWidget);
+    expect(field.controller?.text, '想一个 3 镜头小脚本');
+    expect(field.focusNode?.hasFocus, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('配置真实 service 后发送一次并只展示真实返回', (tester) async {
     final service = _ReplyingAiCreativeService();
     await _pumpAiApp(
@@ -288,7 +355,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('替换取消保留原图，成功替换后使用新图', (tester) async {
+  testWidgets('点按缩略图替换，取消保留原图且成功后使用新图', (tester) async {
     final picker = _FakePetPhotoPicker([
       _photo(fileName: 'photo-a.png'),
       null,
@@ -310,14 +377,14 @@ void main() {
     );
     final originalBytes = List<int>.from((image.image as MemoryImage).bytes);
 
-    await tester.tap(find.byKey(const Key('ai-attachment-button')));
+    await tester.tap(find.byKey(const Key('replace-xiaowan-attachment-0')));
     await tester.pumpAndSettle();
     image = tester.widget<Image>(
       find.byKey(const Key('xiaowan-attachment-image')),
     );
     expect((image.image as MemoryImage).bytes, orderedEquals(originalBytes));
 
-    await tester.tap(find.byKey(const Key('ai-attachment-button')));
+    await tester.tap(find.byKey(const Key('replace-xiaowan-attachment-0')));
     await tester.pumpAndSettle();
     image = tester.widget<Image>(
       find.byKey(const Key('xiaowan-attachment-image')),
@@ -327,6 +394,150 @@ void main() {
       isNot(orderedEquals(originalBytes)),
     );
     expect(picker.pickCalls, 3);
+  });
+
+  testWidgets('小万可连续添加多张照片并保留输入文字', (tester) async {
+    final picker = _FakePetPhotoPicker([
+      _photo(fileName: 'photo-a.png'),
+      _photo(fileName: 'photo-b.png'),
+      _photo(fileName: 'photo-c.png'),
+    ]);
+    await _pumpAiApp(
+      tester,
+      overrides: [petPhotoPickerProvider.overrideWithValue(picker)],
+    );
+    const draftText = '帮我把这些照片串成一个小故事';
+    await tester.enterText(
+      find.byKey(const Key('ai-composer-field')),
+      draftText,
+    );
+
+    for (var index = 0; index < 3; index++) {
+      await tester.tap(find.byKey(const Key('ai-attachment-button')));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.byKey(const Key('xiaowan-attachment-preview')), findsOneWidget);
+    expect(
+      find.byKey(const Key('xiaowan-attachment-thumbnail-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('xiaowan-attachment-thumbnail-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('xiaowan-attachment-thumbnail-2')),
+      findsOneWidget,
+    );
+    expect(find.text('3/9 张'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('ai-composer-field')))
+          .controller
+          ?.text,
+      draftText,
+    );
+    expect(picker.pickCalls, 3);
+  });
+
+  testWidgets('小万照片上限为九张且不再打开相册', (tester) async {
+    final picker = _FakePetPhotoPicker([
+      for (var index = 0; index < 10; index++)
+        _photo(fileName: 'photo-$index.png'),
+    ]);
+    await _pumpAiApp(
+      tester,
+      overrides: [petPhotoPickerProvider.overrideWithValue(picker)],
+    );
+
+    for (var index = 0; index < 9; index++) {
+      await tester.tap(find.byKey(const Key('ai-attachment-button')));
+      await tester.pumpAndSettle();
+    }
+
+    expect(
+      tester.widget<AiComposer>(find.byType(AiComposer)).attachments,
+      hasLength(9),
+    );
+    expect(find.text('9/9 张'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const Key('ai-attachment-button')))
+          .onPressed,
+      isNull,
+    );
+    expect(find.bySemanticsLabel('最多添加 9 张照片'), findsOneWidget);
+    expect(picker.pickCalls, 9);
+  });
+
+  testWidgets('可删除其中一张而不影响其他照片与文字', (tester) async {
+    final picker = _FakePetPhotoPicker([
+      _photo(fileName: 'photo-a.png'),
+      _photo(fileName: 'photo-b.png'),
+      _photo(fileName: 'photo-c.png'),
+    ]);
+    await _pumpAiApp(
+      tester,
+      overrides: [petPhotoPickerProvider.overrideWithValue(picker)],
+    );
+    await tester.enterText(find.byKey(const Key('ai-composer-field')), '保留这段话');
+    for (var index = 0; index < 3; index++) {
+      await tester.tap(find.byKey(const Key('ai-attachment-button')));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byKey(const Key('remove-xiaowan-attachment-1')));
+    await tester.pump();
+
+    expect(find.text('2/9 张'), findsOneWidget);
+    expect(
+      find.byKey(const Key('xiaowan-attachment-thumbnail-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('xiaowan-attachment-thumbnail-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('xiaowan-attachment-thumbnail-2')),
+      findsNothing,
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('ai-composer-field')))
+          .controller
+          ?.text,
+      '保留这段话',
+    );
+    expect(
+      tester
+          .widget<AiComposer>(find.byType(AiComposer))
+          .attachments
+          .map((attachment) => attachment.originalFileName),
+      ['photo-a.png', 'photo-c.png'],
+    );
+  });
+
+  testWidgets('继续添加时取消选择不丢失现有附件', (tester) async {
+    final picker = _FakePetPhotoPicker([_photo(), null]);
+    await _pumpAiApp(
+      tester,
+      overrides: [petPhotoPickerProvider.overrideWithValue(picker)],
+    );
+    await tester.tap(find.byKey(const Key('ai-attachment-button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('ai-attachment-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/9 张'), findsOneWidget);
+    expect(
+      find.byKey(const Key('xiaowan-attachment-thumbnail-0')),
+      findsOneWidget,
+    );
+    expect(picker.pickCalls, 2);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('移除照片后预览清空且添加入口仍可用', (tester) async {
@@ -339,9 +550,9 @@ void main() {
     await tester.tap(find.byKey(const Key('ai-attachment-button')));
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('更换照片'), findsOneWidget);
-    expect(find.bySemanticsLabel('移除照片'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('remove-xiaowan-attachment')));
+    expect(find.bySemanticsLabel('更换第 1 张照片'), findsOneWidget);
+    expect(find.bySemanticsLabel('移除第 1 张照片'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('remove-xiaowan-attachment-0')));
     await tester.pump();
 
     expect(find.byKey(const Key('xiaowan-attachment-preview')), findsNothing);
@@ -483,6 +694,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('xiaowan-attachment-preview')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai-composer-field')));
+    await tester.pump();
+    expect(find.byKey(const Key('xiaowan-keyboard-toolbar')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -498,6 +712,25 @@ void main() {
     await Future.wait([first, second]);
 
     expect(controller.attachment?.originalFileName, 'xiaowan-attachment.png');
+  });
+
+  test('附件 controller 达到九张后明确拒绝第十次选择', () async {
+    final picker = _FakePetPhotoPicker([
+      for (var index = 0; index < 10; index++)
+        _photo(fileName: 'photo-$index.png'),
+    ]);
+    final controller = XiaowanAttachmentController(picker);
+    addTearDown(controller.dispose);
+
+    for (var index = 0; index < 9; index++) {
+      await controller.pickPhoto();
+    }
+    await controller.pickPhoto();
+
+    expect(controller.attachments, hasLength(9));
+    expect(picker.pickCalls, 9);
+    expect(controller.canAddPhoto, isFalse);
+    expect(controller.errorMessage, '最多添加 9 张照片');
   });
 
   test('Unavailable service 返回 typed unavailable event', () async {

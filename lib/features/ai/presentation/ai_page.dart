@@ -52,7 +52,7 @@ class _AiPageState extends ConsumerState<AiPage> {
 
   void _handleAttachmentChanged() {
     _conversationController.updateDraft(
-      attachment: _attachmentController.attachment,
+      attachments: _attachmentController.attachments,
     );
     if (mounted) setState(() {});
   }
@@ -63,9 +63,9 @@ class _AiPageState extends ConsumerState<AiPage> {
     if (state.draftText.isEmpty && _composerController.text.isNotEmpty) {
       _composerController.clear();
     }
-    if (state.draftAttachment == null &&
-        _attachmentController.attachment != null) {
-      _attachmentController.removePhoto();
+    if (state.draftAttachments.isEmpty &&
+        _attachmentController.attachments.isNotEmpty) {
+      _attachmentController.clearPhotos();
     }
     setState(() {});
   }
@@ -94,6 +94,18 @@ class _AiPageState extends ConsumerState<AiPage> {
       ..selection = TextSelection.collapsed(offset: suggestion.length);
     _composerFocusNode.requestFocus();
     _conversationController.updateDraft(text: suggestion);
+  }
+
+  void _dismissKeyboard() => _composerFocusNode.unfocus();
+
+  Future<void> _pickAttachment() async {
+    _dismissKeyboard();
+    await _attachmentController.pickPhoto();
+  }
+
+  Future<void> _replaceAttachment(int index) async {
+    _dismissKeyboard();
+    await _attachmentController.replacePhotoAt(index);
   }
 
   Future<void> _send() => _conversationController.submit();
@@ -231,12 +243,14 @@ class _AiPageState extends ConsumerState<AiPage> {
             child: AiComposer(
               controller: _composerController,
               focusNode: _composerFocusNode,
-              attachment: _attachmentController.attachment,
+              attachments: _attachmentController.attachments,
               attachmentPickerSupported: _attachmentController.isSupported,
               isPickingAttachment: _attachmentController.isPicking,
               attachmentError: _attachmentController.errorMessage,
-              onPickAttachment: _attachmentController.pickPhoto,
-              onRemoveAttachment: _attachmentController.removePhoto,
+              onPickAttachment: _pickAttachment,
+              onReplaceAttachment: _replaceAttachment,
+              onRemoveAttachment: _attachmentController.removePhotoAt,
+              onDismissKeyboard: _dismissKeyboard,
               onChanged: (value) =>
                   _conversationController.updateDraft(text: value),
               onSend: _conversationController.canSubmit ? _send : null,
