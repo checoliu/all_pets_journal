@@ -64,20 +64,23 @@ class PetSpeciesPage extends StatelessWidget {
                             }
                           },
                           child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              CircleAvatar(
-                                radius: 28,
-                                backgroundColor: _colorFor(species),
-                                child: PetSpeciesIcon(
-                                  species: species,
-                                  semanticLabel: '${species.label}图标',
-                                  color: AppColors.ink,
-                                ),
+                              PetSpeciesIcon(
+                                species: species,
+                                size: 64,
+                                semanticLabel: '${species.label}图标',
+                                color: AppColors.inkMuted,
                               ),
                               const SizedBox(height: AppSpacing.sm),
                               Text(
                                 species.label,
-                                style: Theme.of(context).textTheme.titleMedium,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: AppColors.inkMuted,
+                                      fontWeight: FontWeight.w500,
+                                      letterSpacing: 0.2,
+                                    ),
                               ),
                             ],
                           ),
@@ -99,15 +102,4 @@ class PetSpeciesPage extends StatelessWidget {
       ),
     );
   }
-
-  Color _colorFor(PetSpecies species) => switch (species) {
-    PetSpecies.cat => const Color(0xFFF2C98B),
-    PetSpecies.dog => const Color(0xFFE9A66F),
-    PetSpecies.bird => const Color(0xFFF4D98B),
-    PetSpecies.aquatic => const Color(0xFF9CCED8),
-    PetSpecies.reptile => const Color(0xFFB8D5A3),
-    PetSpecies.turtle => const Color(0xFFA9C9A2),
-    PetSpecies.rodent => const Color(0xFFDDBA90),
-    PetSpecies.other => AppColors.cream,
-  };
 }

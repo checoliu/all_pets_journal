@@ -462,6 +462,43 @@ void main() {
     expect(_contrast(AppColors.blueText, AppColors.blueSoft), greaterThan(4.5));
   });
 
+  for (final width in [320.0, 390.0]) {
+    testWidgets('物种选择页在 ${width.toInt()}px 下使用无圆底的大图案卡片', (tester) async {
+      final container = _container();
+      await _pump(
+        tester,
+        container,
+        initialLocation: '/pets/select',
+        size: Size(width, 844),
+      );
+
+      final page = find.byKey(const Key('pet-species-page'));
+      expect(
+        find.descendant(of: page, matching: find.byType(CircleAvatar)),
+        findsNothing,
+      );
+      for (final species in PetSpecies.values) {
+        final card = find.byKey(Key('species-${species.code}'));
+        final icon = find.descendant(
+          of: card,
+          matching: find.byType(PetSpeciesIcon),
+        );
+        final label = find.descendant(
+          of: card,
+          matching: find.text(species.label),
+        );
+
+        expect(icon, findsOneWidget);
+        expect(tester.getSize(icon), const Size.square(64));
+        expect(tester.getRect(card).left, greaterThanOrEqualTo(0));
+        expect(tester.getRect(card).right, lessThanOrEqualTo(width));
+        expect(tester.widget<Text>(label).style?.fontWeight, FontWeight.w500);
+        expect(tester.widget<Text>(label).style?.color, AppColors.inkMuted);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('物种图标使用可替换素材路径且不再由 CustomPainter 绘制', (tester) async {
     const expectedPaths = {
       PetSpecies.cat: 'assets/images/species/species_cat.png',
