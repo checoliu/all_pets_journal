@@ -34,7 +34,7 @@ class _AllPetsPageState extends ConsumerState<AllPetsPage> {
     final pets = petsAsync.value ?? const <Pet>[];
     final currentId = ref.watch(currentPetIdProvider);
     final activeIds = pets.map((pet) => pet.id).toSet();
-    _selectedIds.removeWhere((id) => !activeIds.contains(id));
+    final visibleSelectedIds = _selectedIds.intersection(activeIds);
     return Scaffold(
       key: const Key('all-pets-page'),
       appBar: AppBar(
@@ -62,7 +62,7 @@ class _AllPetsPageState extends ConsumerState<AllPetsPage> {
                 children: [
                   PageHeader(
                     title: _isBatchMode
-                        ? '已选择 ${_selectedIds.length} 个档案'
+                        ? '已选择 ${visibleSelectedIds.length} 个档案'
                         : '${pets.length} 个陪伴档案',
                     subtitle: _isBatchMode
                         ? '选择需要软删除的档案，最终操作需要手动输入确认短句。'
@@ -82,7 +82,7 @@ class _AllPetsPageState extends ConsumerState<AllPetsPage> {
                       pet: pet,
                       isCurrent: pet.id == currentId,
                       isBatchMode: _isBatchMode,
-                      isSelected: _selectedIds.contains(pet.id),
+                      isSelected: visibleSelectedIds.contains(pet.id),
                       onTap: () => _handlePetTap(pet),
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -108,7 +108,7 @@ class _AllPetsPageState extends ConsumerState<AllPetsPage> {
               child: _isBatchMode
                   ? FilledButton.icon(
                       key: const Key('batch-delete-pets-button'),
-                      onPressed: _selectedIds.isEmpty || _isDeleting
+                      onPressed: visibleSelectedIds.isEmpty || _isDeleting
                           ? null
                           : _deleteSelectedPets,
                       style: FilledButton.styleFrom(
@@ -117,7 +117,9 @@ class _AllPetsPageState extends ConsumerState<AllPetsPage> {
                       ),
                       icon: const Icon(Icons.delete_outline_rounded),
                       label: Text(
-                        _isDeleting ? '正在删除…' : '删除所选（${_selectedIds.length}）',
+                        _isDeleting
+                            ? '正在删除…'
+                            : '删除所选（${visibleSelectedIds.length}）',
                       ),
                     )
                   : Semantics(
@@ -159,10 +161,12 @@ class _AllPetsPageState extends ConsumerState<AllPetsPage> {
   }
 
   Future<void> _deleteSelectedPets() async {
-    if (_isDeleting || _selectedIds.isEmpty) return;
     final pets = ref.read(petsProvider).value ?? const <Pet>[];
+    final activeIds = pets.map((pet) => pet.id).toSet();
+    final visibleSelectedIds = _selectedIds.intersection(activeIds);
+    if (_isDeleting || visibleSelectedIds.isEmpty) return;
     final selected = pets
-        .where((pet) => _selectedIds.contains(pet.id))
+        .where((pet) => visibleSelectedIds.contains(pet.id))
         .toList(growable: false);
     if (selected.isEmpty) return;
     final confirmed = await showAppDestructiveConfirmation(
@@ -179,7 +183,7 @@ class _AllPetsPageState extends ConsumerState<AllPetsPage> {
       await ref
           .read(petMutationProvider.notifier)
           .deletePets(
-            ids: selected.map((pet) => pet.id).toSet(),
+            ids: visibleSelectedIds,
             operationId: ref.read(idGeneratorProvider).next('pet-batch-delete'),
           );
     } on Object {

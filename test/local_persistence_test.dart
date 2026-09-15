@@ -500,6 +500,387 @@ void main() {
         'pet-persistence',
       );
     });
+
+    test('冷启动按宠物数量和当前选择恢复正确入口', () async {
+      final emptyDatabase = _memoryDatabase();
+      final emptyContainer = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(emptyDatabase)],
+      );
+      expect(
+        (await _waitForBootstrap(emptyContainer)).status,
+        AppBootstrapStatus.empty,
+      );
+      expect(
+        await DriftPetRepository(
+          emptyDatabase,
+          const PetRowMapper(),
+        ).countPets(),
+        0,
+      );
+      emptyContainer.dispose();
+      await emptyDatabase.close();
+
+      final onePetDatabase = _memoryDatabase();
+      final onePetRepository = DriftPetRepository(
+        onePetDatabase,
+        const PetRowMapper(),
+      );
+      final onePetPreferences = DriftUserPreferenceRepository(
+        onePetDatabase,
+        const UserPreferenceRowMapper(),
+      );
+      await onePetRepository.createPet(
+        operationId: 'one-pet-no-current',
+        pet: _pet(id: 'pet-one', name: '第一只'),
+      );
+      final onePetContainer = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(onePetDatabase)],
+      );
+      expect(
+        (await _waitForBootstrap(onePetContainer)).status,
+        AppBootstrapStatus.ready,
+      );
+      expect(
+        (await onePetPreferences.getPreferences()).currentPetId,
+        'pet-one',
+      );
+      onePetContainer.dispose();
+      await onePetDatabase.close();
+
+      final validSelectionDatabase = _memoryDatabase();
+      final validSelectionPets = DriftPetRepository(
+        validSelectionDatabase,
+        const PetRowMapper(),
+      );
+      final validSelectionPreferences = DriftUserPreferenceRepository(
+        validSelectionDatabase,
+        const UserPreferenceRowMapper(),
+      );
+      await validSelectionPets.createPet(
+        operationId: 'valid-first',
+        pet: _pet(id: 'pet-first', name: '第一只'),
+      );
+      await validSelectionPets.createPet(
+        operationId: 'valid-second',
+        pet: _pet(
+          id: 'pet-second',
+          name: '第二只',
+          updatedAt: DateTime(2026, 7, 28),
+        ),
+      );
+      await validSelectionPreferences.updateCurrentPetId('pet-second');
+      final validSelectionContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(validSelectionDatabase),
+        ],
+      );
+      expect(
+        (await _waitForBootstrap(validSelectionContainer)).status,
+        AppBootstrapStatus.ready,
+      );
+      expect(
+        (await validSelectionPreferences.getPreferences()).currentPetId,
+        'pet-second',
+      );
+      validSelectionContainer.dispose();
+      await validSelectionDatabase.close();
+
+      final staleSelectionDatabase = _memoryDatabase();
+      final staleSelectionPets = DriftPetRepository(
+        staleSelectionDatabase,
+        const PetRowMapper(),
+      );
+      final staleSelectionPreferences = DriftUserPreferenceRepository(
+        staleSelectionDatabase,
+        const UserPreferenceRowMapper(),
+      );
+      await staleSelectionPets.createPet(
+        operationId: 'stale-first',
+        pet: _pet(id: 'pet-stale-first', name: '修复后的第一只'),
+      );
+      await staleSelectionPets.createPet(
+        operationId: 'stale-second',
+        pet: _pet(
+          id: 'pet-stale-second',
+          name: '第二只',
+          updatedAt: DateTime(2026, 7, 28),
+        ),
+      );
+      await staleSelectionPreferences.getPreferences();
+      await staleSelectionDatabase.customStatement('PRAGMA foreign_keys = OFF');
+      await staleSelectionDatabase.customStatement(
+        "UPDATE user_preferences SET current_pet_id = 'missing-pet'",
+      );
+      final staleSelectionContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(staleSelectionDatabase),
+        ],
+      );
+      expect(
+        (await _waitForBootstrap(staleSelectionContainer)).status,
+        AppBootstrapStatus.ready,
+      );
+      expect(
+        (await staleSelectionPreferences.getPreferences()).currentPetId,
+        'pet-stale-first',
+      );
+      staleSelectionContainer.dispose();
+      await staleSelectionDatabase.close();
+
+      final directory = await Directory.systemTemp.createTemp('all-pets-db-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/restore-selection.sqlite');
+      var reopenDatabase = AppDatabase(NativeDatabase(file));
+      var reopenPets = DriftPetRepository(reopenDatabase, const PetRowMapper());
+      var reopenPreferences = DriftUserPreferenceRepository(
+        reopenDatabase,
+        const UserPreferenceRowMapper(),
+      );
+      await reopenPets.createPet(
+        operationId: 'reopen-first',
+        pet: _pet(id: 'pet-reopen-first', name: '第一只'),
+      );
+      await reopenPets.createPet(
+        operationId: 'reopen-second',
+        pet: _pet(
+          id: 'pet-reopen-second',
+          name: '第二只',
+          updatedAt: DateTime(2026, 7, 28),
+        ),
+      );
+      await reopenPreferences.updateCurrentPetId('pet-reopen-second');
+      await reopenDatabase.close();
+
+      reopenDatabase = AppDatabase(NativeDatabase(file));
+      reopenPets = DriftPetRepository(reopenDatabase, const PetRowMapper());
+      reopenPreferences = DriftUserPreferenceRepository(
+        reopenDatabase,
+        const UserPreferenceRowMapper(),
+      );
+      final reopenContainer = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(reopenDatabase)],
+      );
+      expect(
+        (await _waitForBootstrap(reopenContainer)).status,
+        AppBootstrapStatus.ready,
+      );
+      expect(await reopenPets.countPets(), 2);
+      expect(
+        (await reopenPreferences.getPreferences()).currentPetId,
+        'pet-reopen-second',
+      );
+      reopenContainer.dispose();
+      await reopenDatabase.close();
+    });
+
+    testWidgets('取消首次建档后仍保持空工作区', (tester) async {
+      final database = _memoryDatabase();
+      await _pumpWithDatabase(tester, database, initialLocation: '/home');
+
+      expect(find.byKey(const Key('first-launch-page')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('add-first-pet-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pet-species-page')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('first-launch-page')), findsOneWidget);
+      expect(
+        await DriftPetRepository(database, const PetRowMapper()).countPets(),
+        0,
+      );
+      await _disposeDatabaseApp(tester, database);
+    });
+
+    testWidgets('就绪工作区返回宠物页面后保持首页且不进入启动页', (tester) async {
+      final database = _memoryDatabase();
+      final pets = DriftPetRepository(database, const PetRowMapper());
+      final preferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      await pets.createPet(
+        operationId: 'route-first',
+        pet: _pet(id: 'pet-route-first', name: '第一只'),
+      );
+      await pets.createPet(
+        operationId: 'route-second',
+        pet: _pet(
+          id: 'pet-route-second',
+          name: '第二只',
+          updatedAt: DateTime(2026, 7, 28),
+        ),
+      );
+      await preferences.updateCurrentPetId('pet-route-second');
+      await _pumpWithDatabase(tester, database, initialLocation: '/home');
+
+      expect(find.byKey(const Key('home-page')), findsOneWidget);
+      expect(find.text('第二只'), findsWidgets);
+      await tester.tap(find.byKey(const Key('open-all-pets')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('all-pets-page')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('home-page')), findsOneWidget);
+      expect(find.byKey(const Key('splash-page')), findsNothing);
+      await _disposeDatabaseApp(tester, database);
+    });
+
+    testWidgets('空数据库冷启动显示首启页', (tester) async {
+      final database = _memoryDatabase();
+      await _pumpWithDatabase(tester, database, initialLocation: '/home');
+
+      expect(find.byKey(const Key('first-launch-page')), findsOneWidget);
+      expect(find.byKey(const Key('home-page')), findsNothing);
+      await _disposeDatabaseApp(tester, database);
+    });
+
+    testWidgets('单只宠物无当前选择时修复并显示首页身份', (tester) async {
+      final database = _memoryDatabase();
+      final pets = DriftPetRepository(database, const PetRowMapper());
+      final preferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      await pets.createPet(
+        operationId: 'one-pet-home',
+        pet: _pet(id: 'pet-one-home', name: '唯一伙伴'),
+      );
+
+      await _pumpWithDatabase(tester, database, initialLocation: '/home');
+
+      expect(find.byKey(const Key('home-page')), findsOneWidget);
+      expect(find.text('唯一伙伴'), findsWidgets);
+      expect((await preferences.getPreferences()).currentPetId, 'pet-one-home');
+      await _disposeDatabaseApp(tester, database);
+    });
+
+    testWidgets('有效当前选择冷启动显示对应首页身份', (tester) async {
+      final database = _memoryDatabase();
+      final pets = DriftPetRepository(database, const PetRowMapper());
+      final preferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      await pets.createPet(
+        operationId: 'valid-home-first',
+        pet: _pet(id: 'pet-valid-first', name: '第一只'),
+      );
+      await pets.createPet(
+        operationId: 'valid-home-second',
+        pet: _pet(
+          id: 'pet-valid-second',
+          name: '被保留的选择',
+          updatedAt: DateTime(2026, 7, 28),
+        ),
+      );
+      await preferences.updateCurrentPetId('pet-valid-second');
+
+      await _pumpWithDatabase(tester, database, initialLocation: '/home');
+
+      expect(find.byKey(const Key('home-page')), findsOneWidget);
+      expect(find.text('被保留的选择'), findsWidgets);
+      expect(
+        (await preferences.getPreferences()).currentPetId,
+        'pet-valid-second',
+      );
+      await _disposeDatabaseApp(tester, database);
+    });
+
+    testWidgets('过期当前选择冷启动修复并显示首只宠物身份', (tester) async {
+      final database = _memoryDatabase();
+      final pets = DriftPetRepository(database, const PetRowMapper());
+      final preferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      await pets.createPet(
+        operationId: 'stale-home-first',
+        pet: _pet(id: 'pet-stale-home-first', name: '修复目标'),
+      );
+      await pets.createPet(
+        operationId: 'stale-home-second',
+        pet: _pet(
+          id: 'pet-stale-home-second',
+          name: '第二只',
+          updatedAt: DateTime(2026, 7, 28),
+        ),
+      );
+      await preferences.getPreferences();
+      await database.customStatement('PRAGMA foreign_keys = OFF');
+      await database.customStatement(
+        "UPDATE user_preferences SET current_pet_id = 'missing-pet'",
+      );
+
+      await _pumpWithDatabase(tester, database, initialLocation: '/home');
+
+      expect(find.byKey(const Key('home-page')), findsOneWidget);
+      expect(find.text('修复目标'), findsWidgets);
+      expect(
+        (await preferences.getPreferences()).currentPetId,
+        'pet-stale-home-first',
+      );
+      await _disposeDatabaseApp(tester, database);
+    });
+
+    testWidgets('通过宠物选择控制器写入后重开仍显示相同首页身份', (tester) async {
+      late AppDatabase database;
+      await tester.runAsync(() async {
+        final directory = await Directory.systemTemp.createTemp('all-pets-db-');
+        addTearDown(() => directory.delete(recursive: true));
+        final file = File('${directory.path}/selection-reopen.sqlite');
+        database = AppDatabase(NativeDatabase(file));
+        final pets = DriftPetRepository(database, const PetRowMapper());
+        final preferences = DriftUserPreferenceRepository(
+          database,
+          const UserPreferenceRowMapper(),
+        );
+        await pets.createPet(
+          operationId: 'ui-reopen-first',
+          pet: _pet(id: 'pet-ui-reopen-first', name: '第一只'),
+        );
+        await pets.createPet(
+          operationId: 'ui-reopen-second',
+          pet: _pet(
+            id: 'pet-ui-reopen-second',
+            name: '重开后仍选中',
+            updatedAt: DateTime(2026, 7, 28),
+          ),
+        );
+        final selectionContainer = ProviderContainer(
+          overrides: [appDatabaseProvider.overrideWithValue(database)],
+        );
+        await selectionContainer
+            .read(petMutationProvider.notifier)
+            .selectPet('pet-ui-reopen-second');
+        expect(
+          (await preferences.getPreferences()).currentPetId,
+          'pet-ui-reopen-second',
+        );
+        selectionContainer.dispose();
+        await database.close();
+        database = AppDatabase(NativeDatabase(file));
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(database),
+            mediaStorageServiceProvider.overrideWithValue(
+              const UnsupportedMediaStorageService(),
+            ),
+          ],
+          child: const AllPetsJournalApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('home-page')), findsOneWidget);
+      expect(find.byKey(const Key('splash-page')), findsNothing);
+      expect(find.text('重开后仍选中'), findsWidgets);
+      await _disposeDatabaseApp(tester, database);
+    });
   });
 
   group('首次启动、示例与清除', () {

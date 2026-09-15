@@ -5,7 +5,7 @@ import '../core/theme/app_theme.dart';
 import 'router.dart';
 
 class AllPetsJournalApp extends ConsumerWidget {
-  const AllPetsJournalApp({this.initialLocation = '/splash', super.key});
+  const AllPetsJournalApp({this.initialLocation = '/home', super.key});
 
   final String initialLocation;
 

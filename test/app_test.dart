@@ -1,9 +1,71 @@
+import 'dart:async';
+
 import 'package:all_pets_journal/app/app.dart';
+import 'package:all_pets_journal/data/mock/mock_data.dart';
+import 'package:all_pets_journal/features/pets/data/pet_repository.dart';
+import 'package:all_pets_journal/models/pet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/test_persistence.dart';
+
+class _MutablePetRepository implements PetRepository {
+  _MutablePetRepository(Iterable<Pet> pets) : _pets = List.of(pets);
+
+  List<Pet> _pets;
+  final _changes = StreamController<List<Pet>>.broadcast();
+
+  @override
+  Stream<List<Pet>> watchAllPets() async* {
+    yield List.unmodifiable(_pets);
+    yield* _changes.stream;
+  }
+
+  void replace(Iterable<Pet> pets) {
+    _pets = List.of(pets);
+    _changes.add(List.unmodifiable(_pets));
+  }
+
+  @override
+  Future<List<Pet>> getAllPets() async => List.unmodifiable(_pets);
+
+  @override
+  Future<Pet?> getPetById(String id) async {
+    for (final pet in _pets) {
+      if (pet.id == id) return pet;
+    }
+    return null;
+  }
+
+  @override
+  Future<Pet> createPet({required String operationId, required Pet pet}) async {
+    replace([..._pets, pet]);
+    return pet;
+  }
+
+  @override
+  Future<Pet> updatePet({required String operationId, required Pet pet}) async {
+    replace([
+      for (final item in _pets)
+        if (item.id == pet.id) pet else item,
+    ]);
+    return pet;
+  }
+
+  @override
+  Future<void> deletePet({
+    required String operationId,
+    required String id,
+  }) async {
+    replace(_pets.where((pet) => pet.id != id));
+  }
+
+  @override
+  Future<int> countPets() async => _pets.length;
+
+  Future<void> close() => _changes.close();
+}
 
 Future<void> _pumpApp(
   WidgetTester tester, {
@@ -24,6 +86,73 @@ Future<void> _pumpApp(
 }
 
 void main() {
+  testWidgets('返回用户默认冷启动直接进入首页', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: seededPersistenceOverrides(),
+        child: const AllPetsJournalApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('home-page')), findsOneWidget);
+    expect(find.byKey(const Key('splash-page')), findsNothing);
+  });
+
+  testWidgets('全部宠物在列表变化时不会在 build 中修改选择集', (tester) async {
+    final repository = _MutablePetRepository(mockPets);
+    addTearDown(repository.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: seededPersistenceOverrides(petRepository: repository),
+        child: const AllPetsJournalApp(initialLocation: '/pets/manage'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('toggle-batch-pet-management')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('batch-select-pet-pet-cat')));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择 1 个档案'), findsOneWidget);
+
+    await repository.deletePet(
+      operationId: 'remove-selected-pet-from-test',
+      id: 'pet-cat',
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('已选择 0 个档案'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const Key('batch-delete-pets-button')),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    repository.replace(mockPets);
+    await tester.pumpAndSettle();
+
+    expect(find.text('已选择 1 个档案'), findsOneWidget);
+    expect(
+      tester
+          .widget<Checkbox>(find.byKey(const Key('batch-select-pet-pet-cat')))
+          .value,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const Key('batch-delete-pets-button')),
+          )
+          .onPressed,
+      isNotNull,
+    );
+  });
+
   testWidgets('App 可以正常启动', (tester) async {
     await _pumpApp(tester, initialLocation: '/splash');
 
