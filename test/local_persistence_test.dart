@@ -10,17 +10,34 @@ import 'package:all_pets_journal/core/persistence/database_backup_service.dart';
 import 'package:all_pets_journal/core/persistence/database_backup_service_io.dart';
 import 'package:all_pets_journal/core/persistence/database_constants.dart';
 import 'package:all_pets_journal/core/persistence/database_reset_service.dart';
+import 'package:all_pets_journal/core/persistence/mappers/care_completion_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/mappers/care_task_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/mappers/pet_record_row_mapper.dart';
 import 'package:all_pets_journal/core/persistence/mappers/pet_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/mappers/reminder_row_mapper.dart';
 import 'package:all_pets_journal/core/persistence/mappers/user_preference_row_mapper.dart';
 import 'package:all_pets_journal/core/persistence/persistence_diagnostics.dart';
 import 'package:all_pets_journal/core/persistence/persistence_providers.dart';
 import 'package:all_pets_journal/core/persistence/repositories/app_metadata_repository.dart';
 import 'package:all_pets_journal/core/persistence/web_database_storage_diagnostics.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
+import 'package:all_pets_journal/features/care/data/drift_care_completion_repository.dart';
+import 'package:all_pets_journal/features/care/data/drift_care_task_repository.dart';
+import 'package:all_pets_journal/features/pets/data/drift_media_asset_repository.dart';
 import 'package:all_pets_journal/features/pets/data/drift_pet_repository.dart';
+import 'package:all_pets_journal/features/pets/media/media_storage_service_io.dart';
 import 'package:all_pets_journal/features/pets/media/media_storage_service_stub.dart';
+import 'package:all_pets_journal/features/pets/media/pending_pet_photo.dart';
+import 'package:all_pets_journal/features/records/data/drift_record_media_repository.dart';
+import 'package:all_pets_journal/features/records/data/drift_record_repository.dart';
+import 'package:all_pets_journal/features/records/services/record_media_service.dart';
+import 'package:all_pets_journal/features/reminders/data/drift_reminder_repository.dart';
+import 'package:all_pets_journal/models/care_completion.dart';
+import 'package:all_pets_journal/models/care_task.dart';
 import 'package:all_pets_journal/features/settings/data/drift_user_preference_repository.dart';
 import 'package:all_pets_journal/models/pet.dart';
+import 'package:all_pets_journal/models/pet_record.dart';
+import 'package:all_pets_journal/models/pet_reminder.dart';
 import 'package:all_pets_journal/models/user_preferences.dart';
 import 'package:all_pets_journal/models/weight_unit.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -473,6 +490,182 @@ void main() {
       expect(restored.gentleMotionEnabled, isFalse);
     });
 
+    test('宠物、偏好、提醒、照护完成和带媒体记录关闭重开后恢复', () async {
+      final directory = await Directory.systemTemp.createTemp('all-pets-db-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/full-graph.sqlite');
+      final storage = IoMediaStorageService(
+        applicationSupportDirectory: () async => directory,
+      );
+      final now = DateTime(2026, 8, 22, 9, 30);
+
+      var database = AppDatabase(NativeDatabase(file));
+      await database.verifyOpen();
+      var pets = DriftPetRepository(database, const PetRowMapper());
+      var preferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      var reminders = DriftReminderRepository(
+        database,
+        const ReminderRowMapper(),
+      );
+      var tasks = DriftCareTaskRepository(database, const CareTaskRowMapper());
+      var completions = DriftCareCompletionRepository(
+        database,
+        const CareCompletionRowMapper(),
+      );
+      var recordMedia = DriftRecordMediaRepository(database);
+      final recordService = RecordMediaService(
+        database: database,
+        recordRepository: DriftRecordRepository(
+          database,
+          const PetRecordRowMapper(),
+        ),
+        recordMediaRepository: recordMedia,
+        mediaAssetRepository: DriftMediaAssetRepository(database),
+        mediaStorage: storage,
+        createMediaId: () => 'media-full-graph',
+        clock: () => now,
+      );
+
+      await pets.createPet(
+        operationId: 'full-graph-pet',
+        pet: _pet(id: 'pet-full-graph', name: '重开伙伴'),
+      );
+      await preferences.updateCurrentPetId('pet-full-graph');
+      await preferences.updateWeightUnitPreference(WeightUnitPreference.g);
+      await preferences.updateInAppReminders(false);
+      await reminders.create(
+        PetReminder(
+          id: 'reminder-full-graph',
+          petId: 'pet-full-graph',
+          reminderType: ReminderType.feeding,
+          title: '晚间喂食',
+          scheduledAt: now.add(const Duration(hours: 2)),
+          repeatRule: const CareRepeatRule.daily(),
+          isImportant: true,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await tasks.create(
+        CareTask(
+          id: 'task-full-graph',
+          petId: 'pet-full-graph',
+          title: '晚间喂食',
+          taskType: CareTaskType.feeding,
+          scheduledAt: now.add(const Duration(hours: 2)),
+          dueAt: now.add(const Duration(hours: 3)),
+          repeatRule: const CareRepeatRule.daily(),
+          status: CareTaskStatus.completed,
+          priority: CareTaskPriority.high,
+          sourceReminderId: 'reminder-full-graph',
+          generatedRecordType: PetRecordType.feeding,
+          createdAt: now,
+          updatedAt: now,
+          resolvedByLocalActorId: 'local-test-actor',
+          resolvedAt: now.add(const Duration(hours: 2, minutes: 10)),
+        ),
+      );
+      await recordService.createRecord(
+        record: PetRecord(
+          id: 'record-full-graph',
+          petId: 'pet-full-graph',
+          type: PetRecordType.feeding,
+          title: '吃完晚餐',
+          content: '恢复后仍可见',
+          occurredAt: now.add(const Duration(hours: 2, minutes: 10)),
+        ),
+        photos: [
+          PendingPetPhoto(
+            bytes: Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x01]),
+            originalFileName: 'full-graph.png',
+            mimeType: 'image/png',
+            width: 1,
+            height: 1,
+          ),
+        ],
+      );
+      await database
+          .into(database.careCompletions)
+          .insert(
+            const CareCompletionRowMapper().toCompanion(
+              CareCompletion(
+                id: 'completion-full-graph',
+                taskId: 'task-full-graph',
+                petId: 'pet-full-graph',
+                completedByLocalActorId: 'local-test-actor',
+                completedAt: now.add(const Duration(hours: 2, minutes: 10)),
+                note: '完成后补记',
+                linkedRecordId: 'record-full-graph',
+                idempotencyKey: 'completion-full-graph-key',
+                createdAt: now.add(const Duration(hours: 2, minutes: 10)),
+              ),
+            ),
+          );
+      await database.close();
+
+      database = AppDatabase(NativeDatabase(file));
+      addTearDown(database.close);
+      await database.verifyOpen();
+      pets = DriftPetRepository(database, const PetRowMapper());
+      preferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      reminders = DriftReminderRepository(database, const ReminderRowMapper());
+      tasks = DriftCareTaskRepository(database, const CareTaskRowMapper());
+      completions = DriftCareCompletionRepository(
+        database,
+        const CareCompletionRowMapper(),
+      );
+      final records = DriftRecordRepository(
+        database,
+        const PetRecordRowMapper(),
+      );
+      recordMedia = DriftRecordMediaRepository(database);
+
+      expect((await pets.getPetById('pet-full-graph'))?.name, '重开伙伴');
+      final restoredPreferences = await preferences.getPreferences();
+      expect(restoredPreferences.currentPetId, 'pet-full-graph');
+      expect(restoredPreferences.weightUnitPreference, WeightUnitPreference.g);
+      expect(restoredPreferences.inAppRemindersEnabled, isFalse);
+
+      final restoredReminder = await reminders.getById('reminder-full-graph');
+      expect(restoredReminder?.title, '晚间喂食');
+      expect(restoredReminder?.repeatRule.frequency, CareRepeatFrequency.daily);
+      expect(restoredReminder?.isImportant, isTrue);
+
+      final restoredTask = await tasks.fetchById('task-full-graph');
+      expect(restoredTask?.status, CareTaskStatus.completed);
+      expect(restoredTask?.sourceReminderId, 'reminder-full-graph');
+      expect(restoredTask?.generatedRecordType, PetRecordType.feeding);
+
+      final restoredRecord = await records.fetchById('record-full-graph');
+      expect(restoredRecord?.title, '吃完晚餐');
+      expect(restoredRecord?.content, '恢复后仍可见');
+      final restoredMedia = await recordMedia.listForRecord(
+        'record-full-graph',
+      );
+      expect(restoredMedia, hasLength(1));
+      expect(
+        restoredMedia.single.asset.localStorageKey,
+        'pet_media/media-full-graph.png',
+      );
+      expect(await storage.read(restoredMedia.single.asset.localStorageKey), [
+        0x89,
+        0x50,
+        0x4e,
+        0x47,
+        0x01,
+      ]);
+
+      final restoredCompletion = await completions.byTask('task-full-graph');
+      expect(restoredCompletion?.linkedRecordId, 'record-full-graph');
+      expect(restoredCompletion?.note, '完成后补记');
+    });
+
     test('无效 currentPetId 在 Bootstrap 时修复为第一只有效宠物', () async {
       final database = _memoryDatabase();
       addTearDown(database.close);
@@ -671,6 +864,70 @@ void main() {
       );
       reopenContainer.dispose();
       await reopenDatabase.close();
+    });
+
+    test('文件数据库重开后失效当前宠物选择确定性修复且保留真实宠物', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'all-pets-stale-current-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/stale-current.sqlite');
+
+      var database = AppDatabase(NativeDatabase(file));
+      final initialPets = DriftPetRepository(database, const PetRowMapper());
+      final initialPreferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      await initialPets.createPet(
+        operationId: 'stale-reopen-first',
+        pet: _pet(id: 'pet-stale-reopen-first', name: '重开后首只'),
+      );
+      await initialPets.createPet(
+        operationId: 'stale-reopen-second',
+        pet: _pet(
+          id: 'pet-stale-reopen-second',
+          name: '重开后第二只',
+          updatedAt: DateTime(2026, 7, 28),
+        ),
+      );
+      await initialPreferences.getPreferences();
+      await database.customStatement('PRAGMA foreign_keys = OFF');
+      await database.customStatement(
+        "UPDATE user_preferences SET current_pet_id = 'missing-after-restart'",
+      );
+      await database.close();
+
+      database = AppDatabase(NativeDatabase(file));
+      addTearDown(database.close);
+      final reopenedContainer = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          mediaStorageServiceProvider.overrideWithValue(
+            const UnsupportedMediaStorageService(),
+          ),
+        ],
+      );
+      addTearDown(reopenedContainer.dispose);
+
+      final state = await _waitForBootstrap(reopenedContainer);
+      expect(state.status, AppBootstrapStatus.ready);
+
+      final reopenedPets = DriftPetRepository(database, const PetRowMapper());
+      final repairedPreferences = DriftUserPreferenceRepository(
+        database,
+        const UserPreferenceRowMapper(),
+      );
+      final restoredPets = await reopenedPets.getAllPets();
+      expect(
+        restoredPets.map((pet) => pet.id),
+        containsAll(['pet-stale-reopen-first', 'pet-stale-reopen-second']),
+      );
+      expect(restoredPets, hasLength(2));
+      expect(
+        (await repairedPreferences.getPreferences()).currentPetId,
+        'pet-stale-reopen-first',
+      );
     });
 
     testWidgets('取消首次建档后仍保持空工作区', (tester) async {

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:all_pets_journal/app/app.dart';
+import 'package:all_pets_journal/core/persistence/app_database.dart';
+import 'package:all_pets_journal/core/persistence/persistence_providers.dart';
 import 'package:all_pets_journal/core/theme/app_colors.dart';
 import 'package:all_pets_journal/features/ai/domain/ai_chat_models.dart';
 import 'package:all_pets_journal/features/ai/controllers/xiaowan_attachment_controller.dart';
@@ -15,11 +17,13 @@ import 'package:all_pets_journal/features/ai/providers/ai_providers.dart';
 import 'package:all_pets_journal/features/ai/services/ai_creative_service.dart';
 import 'package:all_pets_journal/features/ai/services/unavailable_ai_creative_service.dart';
 import 'package:all_pets_journal/features/pets/media/pending_pet_photo.dart';
+import 'package:all_pets_journal/features/pets/media/media_storage_service_stub.dart';
 import 'package:all_pets_journal/features/pets/media/pet_photo_picker.dart';
 import 'package:all_pets_journal/features/pets/media/pet_photo_picker_provider.dart';
 import 'package:all_pets_journal/features/pets/profile_draft/pet_profile_draft.dart';
 import 'package:all_pets_journal/features/pets/profile_draft/pet_vision_client.dart';
 import 'package:all_pets_journal/features/pets/profile_draft/pet_vision_providers.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -683,6 +687,75 @@ void main() {
     expect(find.byKey(const Key('xiaowan-attachment-preview')), findsNothing);
   });
 
+  testWidgets('小万草稿在页面释放后不持久化且不产生媒体记录', (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final firstPicker = _FakePetPhotoPicker([
+      _photo(fileName: 'draft-a.png'),
+      _photo(fileName: 'draft-b.png'),
+      _photo(fileName: 'draft-c.png'),
+    ]);
+    final ai = _CountingAiCreativeService();
+
+    await _pumpAiApp(
+      tester,
+      overrides: [
+        appDatabaseProvider.overrideWithValue(database),
+        mediaStorageServiceProvider.overrideWithValue(
+          const UnsupportedMediaStorageService(),
+        ),
+        petPhotoPickerProvider.overrideWithValue(firstPicker),
+        aiCreativeServiceProvider.overrideWithValue(ai),
+      ],
+    );
+    await tester.enterText(
+      find.byKey(const Key('ai-composer-field')),
+      '保留文字草稿',
+    );
+    for (var index = 0; index < 3; index++) {
+      await tester.tap(find.byKey(const Key('ai-attachment-button')));
+      await tester.pumpAndSettle();
+    }
+    expect(firstPicker.pickCalls, 3);
+    expect(find.byKey(const Key('xiaowan-attachment-preview')), findsWidgets);
+    expect(ai.calls, 0);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...seededPersistenceOverrides(),
+          appDatabaseProvider.overrideWithValue(database),
+          mediaStorageServiceProvider.overrideWithValue(
+            const UnsupportedMediaStorageService(),
+          ),
+          petPhotoPickerProvider.overrideWithValue(_FakePetPhotoPicker([null])),
+          aiCreativeServiceProvider.overrideWithValue(ai),
+        ],
+        child: const AllPetsJournalApp(initialLocation: '/ai'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('xiaowan-attachment-preview')), findsNothing);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('ai-composer-field')))
+          .controller
+          ?.text,
+      isEmpty,
+    );
+    expect(await _countRows(database, 'media_assets'), 0);
+    expect(await _countRows(database, 'pet_record_media'), 0);
+    expect(
+      await _countRows(database, 'pets', where: 'avatar_media_id IS NOT NULL'),
+      0,
+    );
+    expect(ai.calls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('带照片的小万 composer 在 320px 下无横向溢出', (tester) async {
     final picker = _FakePetPhotoPicker([_photo()]);
     await _pumpAiApp(
@@ -818,6 +891,18 @@ void main() {
       ),
     );
   });
+}
+
+Future<int> _countRows(
+  AppDatabase database,
+  String table, {
+  String? where,
+}) async {
+  final suffix = where == null ? '' : ' WHERE $where';
+  return (await database
+          .customSelect('SELECT COUNT(*) AS value FROM $table$suffix')
+          .getSingle())
+      .read<int>('value');
 }
 
 PendingPetPhoto _photo({

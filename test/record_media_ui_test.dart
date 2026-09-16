@@ -5,6 +5,9 @@ import 'package:all_pets_journal/features/pets/media/pending_pet_photo.dart';
 import 'package:all_pets_journal/features/pets/media/pet_photo_picker.dart';
 import 'package:all_pets_journal/features/pets/media/pet_photo_picker_provider.dart';
 import 'package:all_pets_journal/features/records/providers/record_providers.dart';
+import 'package:all_pets_journal/features/records/widgets/record_media_strip.dart';
+import 'package:all_pets_journal/models/media_asset.dart';
+import 'package:all_pets_journal/models/pet_record_media.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +103,78 @@ void main() {
 
     expect(find.byKey(const Key('record-photo-3')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('缺失或损坏的记录照片使用不可用语义且不影响记录', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final occurredAt = DateTime(2025, 8, 6, 9);
+    const recordId = 'record-unavailable-media';
+    const missingAssetId = 'missing-record-media';
+    const corruptAssetId = 'corrupt-record-media';
+    final container = ProviderContainer(
+      overrides: [
+        recordMediaForRecordProvider(recordId).overrideWith(
+          (ref) => Stream.value([
+            PetRecordMedia(
+              recordId: recordId,
+              asset: MediaAsset(
+                id: missingAssetId,
+                mediaType: MediaType.image,
+                localStorageKey: 'pet_media/missing.png',
+                createdAt: occurredAt,
+              ),
+              sortOrder: 0,
+              createdAt: occurredAt,
+            ),
+            PetRecordMedia(
+              recordId: recordId,
+              asset: MediaAsset(
+                id: corruptAssetId,
+                mediaType: MediaType.image,
+                localStorageKey: 'pet_media/corrupt.png',
+                createdAt: occurredAt,
+              ),
+              sortOrder: 1,
+              createdAt: occurredAt,
+            ),
+          ]),
+        ),
+        recordMediaBytesProvider(
+          missingAssetId,
+        ).overrideWith((ref) async => null),
+        recordMediaBytesProvider(
+          corruptAssetId,
+        ).overrideWith((ref) async => Uint8List.fromList([0])),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                Text('照片暂不可用的记录'),
+                Text('8月6日 09:00'),
+                RecordMediaStrip(recordId: recordId),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('照片暂不可用的记录'), findsOneWidget);
+    expect(find.text('8月6日 09:00'), findsOneWidget);
+    expect(find.bySemanticsLabel('记录照片 1 无法读取'), findsOneWidget);
+    expect(find.bySemanticsLabel('记录照片 2 无法读取'), findsOneWidget);
+    expect(find.bySemanticsLabel('查看记录照片 1'), findsNothing);
+    expect(find.bySemanticsLabel('查看记录照片 2'), findsNothing);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 }
 

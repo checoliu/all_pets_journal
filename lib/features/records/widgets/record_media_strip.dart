@@ -48,24 +48,26 @@ class _RecordMediaThumbnail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bytes = ref.watch(recordMediaBytesProvider(item.asset.id));
-    return Semantics(
-      image: true,
-      label: '查看记录照片 ${index + 1}',
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: SizedBox(
-          key: Key('record-media-${item.asset.id}'),
-          width: 86,
-          height: 86,
-          child: bytes.when(
-            data: (value) => value == null
-                ? const _MissingRecordMedia()
-                : Image.memory(
-                    value,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const _MissingRecordMedia(),
-                  ),
-            loading: () => const ColoredBox(
+    final position = index + 1;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        key: Key('record-media-${item.asset.id}'),
+        width: 86,
+        height: 86,
+        child: bytes.when(
+          data: (value) => value == null
+              ? _UnavailableRecordMedia(position: position)
+              : Image.memory(
+                  value,
+                  fit: BoxFit.cover,
+                  semanticLabel: '记录照片 $position',
+                  errorBuilder: (_, _, _) =>
+                      _UnavailableRecordMedia(position: position),
+                ),
+          loading: () => Semantics(
+            label: '正在读取记录照片 $position',
+            child: const ColoredBox(
               color: AppColors.cream,
               child: Center(
                 child: SizedBox(
@@ -75,10 +77,24 @@ class _RecordMediaThumbnail extends ConsumerWidget {
                 ),
               ),
             ),
-            error: (_, _) => const _MissingRecordMedia(),
           ),
+          error: (_, _) => _UnavailableRecordMedia(position: position),
         ),
       ),
+    );
+  }
+}
+
+class _UnavailableRecordMedia extends StatelessWidget {
+  const _UnavailableRecordMedia({required this.position});
+
+  final int position;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '记录照片 $position 无法读取',
+      child: const _MissingRecordMedia(),
     );
   }
 }

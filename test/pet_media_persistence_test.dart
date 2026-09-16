@@ -331,6 +331,75 @@ void main() {
       expect(await storage.read(imported.localStorageKey), [1, 2, 3]);
     });
 
+    test(
+      'reopen preserves avatar metadata when managed media is missing or corrupt',
+      () async {
+        await directory.delete(recursive: true);
+        directory = await Directory.systemTemp.createTemp('pet-media-reopen-');
+        final file = File('${directory.path}/pet-media.sqlite');
+        await database.close();
+        database = AppDatabase(NativeDatabase(file));
+        media = DriftMediaAssetRepository(database);
+        pets = DriftPetRepository(database, const PetRowMapper());
+        service = PetMediaService(
+          petRepository: pets,
+          mediaAssetRepository: media,
+          mediaStorage: IoMediaStorageService(
+            applicationSupportDirectory: () async => directory,
+          ),
+          createMediaId: () => 'reopen-media-${++sequence}',
+          clock: () => DateTime.utc(2026, 8, 22, 10),
+        );
+
+        await service.createPet(
+          operationId: 'create-missing-media',
+          pet: _pet('pet-missing-media'),
+          photo: _photo(),
+        );
+        await service.createPet(
+          operationId: 'create-corrupt-media',
+          pet: _pet('pet-corrupt-media'),
+          photo: _photo(),
+        );
+        final missingAsset = await media.getById('reopen-media-1');
+        final corruptAsset = await media.getById('reopen-media-2');
+        await File(
+          '${directory.path}/${missingAsset!.localStorageKey}',
+        ).delete();
+        await File(
+          '${directory.path}/${corruptAsset!.localStorageKey}',
+        ).writeAsBytes([1, 2, 3]);
+        await database.close();
+
+        database = AppDatabase(NativeDatabase(file));
+        media = DriftMediaAssetRepository(database);
+        pets = DriftPetRepository(database, const PetRowMapper());
+        final reopenedStorage = IoMediaStorageService(
+          applicationSupportDirectory: () async => directory,
+        );
+
+        expect(
+          (await pets.getPetById('pet-missing-media'))?.avatarMediaId,
+          'reopen-media-1',
+        );
+        expect(
+          (await pets.getPetById('pet-corrupt-media'))?.avatarMediaId,
+          'reopen-media-2',
+        );
+        expect(await media.getById('reopen-media-1'), isNotNull);
+        expect(await media.getById('reopen-media-2'), isNotNull);
+        expect(
+          await reopenedStorage.read(missingAsset.localStorageKey),
+          isNull,
+        );
+        expect(await reopenedStorage.read(corruptAsset.localStorageKey), [
+          1,
+          2,
+          3,
+        ]);
+      },
+    );
+
     test('soft delete preserves avatar metadata and managed bytes', () async {
       final created = await service.createPet(
         operationId: 'create-soft-delete',
