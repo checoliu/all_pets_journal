@@ -60,6 +60,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('取消后续图片选择会保留已有草稿内容和照片', (tester) async {
+    final picker = _QueuePhotoPicker(cancelOnCalls: const {2});
+    final container = _container(picker);
+    await _pump(tester, container);
+
+    await tester.enterText(find.byKey(const Key('record-title-field')), '午后观察');
+    await tester.enterText(
+      find.byKey(const Key('record-content-field')),
+      '已经选择的照片不能丢失',
+    );
+    final add = find.byKey(const Key('add-record-photo'));
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('record-photo-0')), findsOneWidget);
+
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+
+    expect(find.text('午后观察'), findsOneWidget);
+    expect(find.text('已经选择的照片不能丢失'), findsOneWidget);
+    expect(find.byKey(const Key('record-photo-0')), findsOneWidget);
+    expect(find.byKey(const Key('record-photo-1')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('记录照片草稿在 320px 宽度不横向溢出', (tester) async {
     final picker = _QueuePhotoPicker();
     final container = _container(picker);
@@ -105,9 +131,10 @@ Future<void> _pump(
 }
 
 class _QueuePhotoPicker implements PetPhotoPicker {
-  _QueuePhotoPicker({this.cancelFirst = false});
+  _QueuePhotoPicker({this.cancelFirst = false, this.cancelOnCalls = const {}});
 
   final bool cancelFirst;
+  final Set<int> cancelOnCalls;
   int calls = 0;
 
   @override
@@ -116,7 +143,9 @@ class _QueuePhotoPicker implements PetPhotoPicker {
   @override
   Future<PendingPetPhoto?> pickFromGallery() async {
     calls += 1;
-    if (cancelFirst && calls == 1) return null;
+    if ((cancelFirst && calls == 1) || cancelOnCalls.contains(calls)) {
+      return null;
+    }
     return PendingPetPhoto(
       bytes: Uint8List.fromList(_onePixelPng),
       originalFileName: 'record-$calls.png',

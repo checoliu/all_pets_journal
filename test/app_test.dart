@@ -1,9 +1,16 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:all_pets_journal/app/app.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
+import 'package:all_pets_journal/data/mock/mock_providers.dart';
+import 'package:all_pets_journal/features/records/data/in_memory_record_repository.dart';
 import 'package:all_pets_journal/features/pets/data/pet_repository.dart';
+import 'package:all_pets_journal/features/records/providers/record_providers.dart';
+import 'package:all_pets_journal/models/media_asset.dart';
 import 'package:all_pets_journal/models/pet.dart';
+import 'package:all_pets_journal/models/pet_record.dart';
+import 'package:all_pets_journal/models/pet_record_media.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -289,6 +296,168 @@ void main() {
     expect(find.byKey(const Key('add-record-page')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('宠物档案在没有记录时显示明确成长空状态', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        ...seededPersistenceOverrides(),
+        currentPetRecordsProvider.overrideWithValue(const []),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const AllPetsJournalApp(initialLocation: '/pets/profile'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('pet-profile-empty-history')), findsOneWidget);
+    expect(find.text('还没有成长记录'), findsOneWidget);
+    expect(find.text('记录一次日常，它会出现在这里。'), findsOneWidget);
+    expect(find.text('添加记录'), findsOneWidget);
+  });
+
+  testWidgets('一条已保存记录在首页日历和档案中保持同一宠物与时间', (tester) async {
+    final container = ProviderContainer(
+      overrides: seededPersistenceOverrides(),
+    );
+    addTearDown(container.dispose);
+    final occurredAt = DateTime.now().toLocal().subtract(
+      const Duration(days: 1),
+    );
+    final created = await container
+        .read(recordListProvider.notifier)
+        .create(
+          operationId: 'cross-surface-record',
+          petId: mockPets.first.id,
+          type: PetRecordType.custom,
+          customTypeName: '剪指甲',
+          title: '完成修剪',
+          content: '状态稳定',
+          occurredAt: occurredAt,
+        );
+    expect(created, isNotNull);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const AllPetsJournalApp(initialLocation: '/home'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final dateLabel = '${occurredAt.month}月${occurredAt.day}日';
+    expect(find.text('完成修剪'), findsOneWidget);
+    expect(find.text('剪指甲'), findsOneWidget);
+    expect(find.text(dateLabel), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-calendar')));
+    await tester.pumpAndSettle();
+    if (occurredAt.month != DateTime.now().toLocal().month) {
+      await tester.tap(find.byTooltip('上个月'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(
+      find.byKey(
+        Key(
+          'calendar-day-${occurredAt.year}-${occurredAt.month}-${occurredAt.day}',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('完成修剪'), findsOneWidget);
+    expect(find.text('剪指甲'), findsOneWidget);
+    expect(find.text(dateLabel), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('nav-home')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-pet-profile')));
+    await tester.pumpAndSettle();
+    expect(find.text('完成修剪'), findsOneWidget);
+    expect(find.text('$dateLabel · 剪指甲'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pet-switch-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pet-option-pet-dog')));
+    await tester.pumpAndSettle();
+    expect(find.text('完成修剪'), findsNothing);
+  });
+
+  testWidgets('缺失或损坏记录照片不会隐藏首页的记录文字和时间', (tester) async {
+    final occurredAt = DateTime(2025, 8, 6, 9);
+    final record = PetRecord(
+      id: 'record-missing-media',
+      petId: mockPets.first.id,
+      type: PetRecordType.dailyNote,
+      title: '照片暂不可用的记录',
+      content: '文字仍应可读',
+      occurredAt: occurredAt,
+    );
+    const assetId = 'missing-record-media';
+    const corruptAssetId = 'corrupt-record-media';
+    final container = ProviderContainer(
+      overrides: [
+        ...seededPersistenceOverrides(
+          recordRepository: InMemoryRecordRepository([record]),
+        ),
+        recordMediaForRecordProvider(record.id).overrideWith(
+          (ref) => Stream.value([
+            PetRecordMedia(
+              recordId: record.id,
+              asset: MediaAsset(
+                id: assetId,
+                mediaType: MediaType.image,
+                localStorageKey: 'pet_media/missing.png',
+                createdAt: occurredAt,
+              ),
+              sortOrder: 0,
+              createdAt: occurredAt,
+            ),
+            PetRecordMedia(
+              recordId: record.id,
+              asset: MediaAsset(
+                id: corruptAssetId,
+                mediaType: MediaType.image,
+                localStorageKey: 'pet_media/corrupt.png',
+                createdAt: occurredAt,
+              ),
+              sortOrder: 1,
+              createdAt: occurredAt,
+            ),
+          ]),
+        ),
+        recordMediaBytesProvider(assetId).overrideWith((ref) async => null),
+        recordMediaBytesProvider(
+          corruptAssetId,
+        ).overrideWith((ref) async => Uint8List.fromList([0])),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const AllPetsJournalApp(initialLocation: '/home'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('record-media-missing-record-media')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('record-media-corrupt-record-media')),
+      findsOneWidget,
+    );
+    expect(find.text('照片暂不可用的记录'), findsOneWidget);
+    expect(find.text('文字仍应可读'), findsOneWidget);
+    expect(find.text('8月6日'), findsOneWidget);
+    expect(find.byIcon(Icons.image_not_supported_outlined), findsNWidgets(2));
   });
 
   testWidgets('帮助与反馈支持校验、模拟提交和取消返回', (tester) async {

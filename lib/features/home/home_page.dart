@@ -533,6 +533,13 @@ class _RecentRecords extends StatelessWidget {
                               ?.copyWith(color: AppColors.inkMuted),
                         ),
                       ],
+                      if (records[index].type == PetRecordType.custom) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          records[index].displayTypeLabel,
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
                       RecordMediaStrip(recordId: records[index].id),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(

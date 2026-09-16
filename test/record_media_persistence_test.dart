@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:all_pets_journal/core/persistence/database_reset_service.dart';
 import 'package:all_pets_journal/core/persistence/mappers/pet_record_row_mapper.dart';
 import 'package:all_pets_journal/core/persistence/mappers/pet_row_mapper.dart';
 import 'package:all_pets_journal/core/persistence/persistence_providers.dart';
+import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/pets/data/drift_media_asset_repository.dart';
 import 'package:all_pets_journal/features/pets/data/drift_pet_repository.dart';
 import 'package:all_pets_journal/features/pets/media/media_storage_service_io.dart';
@@ -19,6 +21,7 @@ import 'package:all_pets_journal/models/media_asset.dart';
 import 'package:all_pets_journal/models/pet.dart';
 import 'package:all_pets_journal/models/pet_record.dart';
 import 'package:all_pets_journal/models/pet_record_media.dart';
+import 'package:all_pets_journal/models/weight_unit.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,6 +72,11 @@ void main() {
       'creates records with zero, one and ordered multiple photos',
       () async {
         await service.createRecord(record: _record('record-0'));
+        expect(await _count(database, 'pet_records'), 1);
+        expect(
+          (await records.fetchById('record-0'))?.petId,
+          'pet-record-media',
+        );
         await service.createRecord(
           record: _record('record-1'),
           photos: [_photo(1)],
@@ -111,28 +119,59 @@ void main() {
       expect(sequence, 9);
     });
 
-    test('transaction failure rolls back rows and compensates files', () async {
-      final failing = RecordMediaService(
-        database: database,
-        recordRepository: records,
-        recordMediaRepository: _FailingAttachRepository(media),
-        mediaAssetRepository: assets,
-        mediaStorage: storage,
-        createMediaId: () => 'record-media-fail',
-      );
+    test(
+      'transaction failure compensates only newly imported unreferenced files',
+      () async {
+        final retained = await storage.importImage(
+          assetId: 'retained-record-media',
+          photo: _photo(99),
+        );
+        await assets.create(
+          MediaAsset(
+            id: 'retained-record-media',
+            mediaType: MediaType.image,
+            localStorageKey: retained.localStorageKey,
+            createdAt: _now,
+          ),
+        );
+        await records.create(_record('record-retained-media'));
+        await media.attachAll(
+          recordId: 'record-retained-media',
+          mediaAssetIds: const ['retained-record-media'],
+          createdAt: _now,
+        );
+        final failing = RecordMediaService(
+          database: database,
+          recordRepository: records,
+          recordMediaRepository: _FailingAttachRepository(media),
+          mediaAssetRepository: assets,
+          mediaStorage: storage,
+          createMediaId: () => 'record-media-fail',
+        );
 
-      await expectLater(
-        failing.createRecord(
-          record: _record('record-fail'),
-          photos: [_photo(1)],
-        ),
-        throwsStateError,
-      );
+        await expectLater(
+          failing.createRecord(
+            record: _record('record-fail'),
+            photos: [_photo(1)],
+          ),
+          throwsStateError,
+        );
 
-      expect(await records.fetchById('record-fail'), isNull);
-      expect(await assets.getById('record-media-fail'), isNull);
-      expect(await storage.exists('pet_media/record-media-fail.png'), isFalse);
-    });
+        expect(await records.fetchById('record-fail'), isNull);
+        expect(await assets.getById('record-media-fail'), isNull);
+        expect(
+          await storage.exists('pet_media/record-media-fail.png'),
+          isFalse,
+        );
+        expect(await records.fetchById('record-retained-media'), isNotNull);
+        expect(await assets.getById('retained-record-media'), isNotNull);
+        expect(
+          await media.listForRecord('record-retained-media'),
+          hasLength(1),
+        );
+        expect(await storage.exists(retained.localStorageKey), isTrue);
+      },
+    );
 
     test('record-only media is removed with the record', () async {
       await service.createRecord(
@@ -278,7 +317,7 @@ void main() {
   });
 
   test(
-    'file database reopen keeps ordered media and relative storage keys',
+    'file database reopen keeps owning one-photo and multi-photo records with ordered media',
     () async {
       final directory = await Directory.systemTemp.createTemp('record-reopen-');
       addTearDown(() => directory.delete(recursive: true));
@@ -292,8 +331,12 @@ void main() {
       var media = DriftRecordMediaRepository(database);
       var service = _service(database, media, storage);
       await service.createRecord(
-        record: _record('record-reopen'),
-        photos: [_photo(1), _photo(2)],
+        record: _record('record-reopen-one'),
+        photos: [_photo(1)],
+      );
+      await service.createRecord(
+        record: _record('record-reopen-many'),
+        photos: [_photo(2), _photo(3)],
       );
       await database.close();
 
@@ -301,13 +344,150 @@ void main() {
       addTearDown(database.close);
       await database.verifyOpen();
       media = DriftRecordMediaRepository(database);
-      final reopened = await media.listForRecord('record-reopen');
+      final records = DriftRecordRepository(
+        database,
+        const PetRecordRowMapper(),
+      );
+      final reopenedOne = await records.fetchById('record-reopen-one');
+      final reopenedMany = await records.fetchById('record-reopen-many');
+      final onePhoto = await media.listForRecord('record-reopen-one');
+      final multiplePhotos = await media.listForRecord('record-reopen-many');
 
-      expect(reopened, hasLength(2));
-      expect(reopened.map((item) => item.sortOrder), [0, 1]);
-      for (final item in reopened) {
+      expect(reopenedOne?.petId, 'pet-record-media');
+      expect(reopenedOne?.title, '今天的记录');
+      expect(reopenedOne?.occurredAt, _now.toLocal());
+      expect(reopenedMany?.petId, 'pet-record-media');
+      expect(reopenedMany?.title, '今天的记录');
+      expect(reopenedMany?.occurredAt, _now.toLocal());
+      expect(onePhoto, hasLength(1));
+      expect(onePhoto.single.sortOrder, 0);
+      expect(multiplePhotos, hasLength(2));
+      expect(multiplePhotos.map((item) => item.sortOrder), [0, 1]);
+      for (final item in [...onePhoto, ...multiplePhotos]) {
         expect(item.asset.localStorageKey, isNot(contains(directory.path)));
         expect(await storage.exists(item.asset.localStorageKey), isTrue);
+      }
+    },
+  );
+
+  test(
+    'production record graph restores custom and weight records with media in the current-pet projection',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'record-provider-reopen-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/record.sqlite');
+      final storage = IoMediaStorageService(
+        applicationSupportDirectory: () async => directory,
+      );
+      var database = AppDatabase(NativeDatabase(file));
+      await database.verifyOpen();
+      await _insertPet(database);
+      await _insertPet(database, id: 'pet-record-media-other');
+      final creator = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          mediaStorageServiceProvider.overrideWithValue(storage),
+        ],
+      );
+      try {
+        await creator
+            .read(userPreferenceRepositoryProvider)
+            .updateCurrentPetId('pet-record-media');
+        final custom = await creator
+            .read(recordListProvider.notifier)
+            .create(
+              operationId: 'provider-reopen-custom',
+              petId: 'pet-record-media',
+              type: PetRecordType.custom,
+              customTypeName: '剪指甲',
+              title: '修剪完成',
+              content: '指甲边缘平整',
+              occurredAt: DateTime(2025, 8, 6, 9, 15),
+              photos: [_photo(1), _photo(2)],
+            );
+        final weight = await creator
+            .read(recordListProvider.notifier)
+            .create(
+              operationId: 'provider-reopen-weight',
+              petId: 'pet-record-media',
+              type: PetRecordType.weight,
+              title: '本周体重',
+              content: '状态稳定',
+              occurredAt: DateTime(2025, 8, 6, 8, 45),
+              weightValue: 4.2,
+              weightUnit: WeightUnit.kg,
+            );
+
+        expect(custom, isNotNull);
+        expect(weight, isNotNull);
+      } finally {
+        creator.dispose();
+        await database.close();
+      }
+
+      database = AppDatabase(NativeDatabase(file));
+      await database.verifyOpen();
+      final reopened = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          mediaStorageServiceProvider.overrideWithValue(storage),
+        ],
+      );
+      try {
+        final projection = await _waitForCurrentPetRecords(reopened, length: 2);
+        final restoredCustom = projection.singleWhere(
+          (record) => record.id == 'record-local-provider-reopen-custom',
+        );
+        final restoredWeight = projection.singleWhere(
+          (record) => record.id == 'record-local-provider-reopen-weight',
+        );
+
+        expect(restoredCustom.petId, 'pet-record-media');
+        expect(restoredCustom.title, '修剪完成');
+        expect(restoredCustom.content, '指甲边缘平整');
+        expect(restoredCustom.occurredAt, DateTime(2025, 8, 6, 9, 15));
+        expect(restoredCustom.displayTypeLabel, '剪指甲');
+        expect(restoredWeight.petId, 'pet-record-media');
+        expect(restoredWeight.title, '本周体重');
+        expect(restoredWeight.content, '状态稳定');
+        expect(restoredWeight.occurredAt, DateTime(2025, 8, 6, 8, 45));
+        expect(restoredWeight.weightValue, 4.2);
+        expect(restoredWeight.weightUnit, WeightUnit.kg);
+        expect(restoredWeight.valueLabel, '4.2 kg');
+        expect(projection.map((record) => record.id), [
+          restoredCustom.id,
+          restoredWeight.id,
+        ]);
+
+        final media = await reopened
+            .read(recordMediaRepositoryProvider)
+            .listForRecord(restoredCustom.id);
+        expect(media, hasLength(2));
+        expect(media.map((item) => item.sortOrder), [0, 1]);
+        expect(media.map((item) => item.asset.id).toSet(), hasLength(2));
+
+        final emptyProjection = Completer<void>();
+        final subscription = reopened.listen(currentPetRecordsProvider, (
+          _,
+          records,
+        ) {
+          if (records.isEmpty && !emptyProjection.isCompleted) {
+            emptyProjection.complete();
+          }
+        });
+        try {
+          await reopened
+              .read(userPreferenceRepositoryProvider)
+              .updateCurrentPetId('pet-record-media-other');
+          await emptyProjection.future.timeout(const Duration(seconds: 2));
+        } finally {
+          subscription.close();
+        }
+      } finally {
+        reopened.dispose();
+        await database.close();
       }
     },
   );
@@ -333,11 +513,14 @@ RecordMediaService _service(
   );
 }
 
-Future<void> _insertPet(AppDatabase database) async {
+Future<void> _insertPet(
+  AppDatabase database, {
+  String id = 'pet-record-media',
+}) async {
   await DriftPetRepository(database, const PetRowMapper()).createPet(
-    operationId: 'create-record-media-pet',
+    operationId: 'create-$id',
     pet: Pet(
-      id: 'pet-record-media',
+      id: id,
       userId: 'user-demo',
       name: '小福',
       species: PetSpecies.cat,
@@ -371,6 +554,26 @@ Future<int> _count(AppDatabase database, String table) async =>
             .customSelect('SELECT COUNT(*) AS value FROM $table')
             .getSingle())
         .read<int>('value');
+
+Future<List<PetRecord>> _waitForCurrentPetRecords(
+  ProviderContainer container, {
+  required int length,
+}) async {
+  final ready = Completer<List<PetRecord>>();
+  final subscription = container.listen(currentPetRecordsProvider, (
+    _,
+    records,
+  ) {
+    if (records.length == length && !ready.isCompleted) {
+      ready.complete(records);
+    }
+  }, fireImmediately: true);
+  try {
+    return await ready.future.timeout(const Duration(seconds: 2));
+  } finally {
+    subscription.close();
+  }
+}
 
 class _FailingAttachRepository implements RecordMediaRepository {
   const _FailingAttachRepository(this.delegate);

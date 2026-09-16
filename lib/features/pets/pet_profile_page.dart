@@ -151,52 +151,66 @@ class PetProfilePage extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            for (final record in records) ...[
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const CircleAvatar(
-                          backgroundColor: AppColors.orangeSoft,
-                          child: Icon(
-                            Icons.auto_stories_outlined,
-                            color: AppColors.orange,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                record.title,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              if (record.content.isNotEmpty) ...[
-                                const SizedBox(height: AppSpacing.xxs),
-                                Text(record.content),
-                              ],
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                '${record.occurredAt.month}月${record.occurredAt.day}日 · ${record.displayTypeLabel}',
-                                style: Theme.of(context).textTheme.labelMedium,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (record.valueLabel != null)
-                          AppTag(label: record.valueLabel!),
-                      ],
-                    ),
-                    RecordMediaStrip(recordId: record.id),
-                  ],
+            if (records.isEmpty)
+              const AppCard(
+                key: Key('pet-profile-empty-history'),
+                child: AppEmptyState(
+                  title: '还没有成长记录',
+                  message: '记录一次日常，它会出现在这里。',
+                  icon: Icons.auto_stories_outlined,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
+              )
+            else
+              for (final record in records) ...[
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const CircleAvatar(
+                            backgroundColor: AppColors.orangeSoft,
+                            child: Icon(
+                              Icons.auto_stories_outlined,
+                              color: AppColors.orange,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  record.title,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                                if (record.content.isNotEmpty) ...[
+                                  const SizedBox(height: AppSpacing.xxs),
+                                  Text(record.content),
+                                ],
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  '${record.occurredAt.month}月${record.occurredAt.day}日 · ${record.displayTypeLabel}',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.labelMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (record.valueLabel != null)
+                            AppTag(label: record.valueLabel!),
+                        ],
+                      ),
+                      RecordMediaStrip(recordId: record.id),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
             const SizedBox(height: AppSpacing.md),
             AppButton(
               label: '添加一条成长记录',
