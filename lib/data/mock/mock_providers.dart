@@ -86,20 +86,14 @@ final todayCareTasksProvider = Provider<List<CareTask>>((ref) {
 });
 
 final careHistoryTasksProvider = Provider<List<CareTask>>((ref) {
-  final activePetIds = {
-    for (final pet in ref.watch(petsProvider).value ?? const <Pet>[]) pet.id,
-  };
   final tasks = ref
       .watch(careLoopProvider)
       .tasks
       .where(
         (task) =>
-            activePetIds.contains(task.petId) &&
-                task.status == CareTaskStatus.completed ||
-            activePetIds.contains(task.petId) &&
-                task.status == CareTaskStatus.skipped ||
-            activePetIds.contains(task.petId) &&
-                task.status == CareTaskStatus.overdue,
+            task.status == CareTaskStatus.completed ||
+            task.status == CareTaskStatus.skipped ||
+            task.status == CareTaskStatus.overdue,
       )
       .toList();
   tasks.sort((a, b) {

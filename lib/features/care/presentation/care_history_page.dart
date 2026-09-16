@@ -19,6 +19,7 @@ class CareHistoryPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = ref.watch(careHistoryTasksProvider);
     final pets = ref.watch(petsProvider).value ?? const <Pet>[];
+    final petsById = <String, Pet>{for (final pet in pets) pet.id: pet};
     return Scaffold(
       key: const Key('care-history-page'),
       appBar: AppBar(title: const Text('照护历史')),
@@ -55,7 +56,7 @@ class CareHistoryPage extends ConsumerWidget {
                 for (final task in tasks) ...[
                   _HistoryCard(
                     task: task,
-                    pet: pets.firstWhere((pet) => pet.id == task.petId),
+                    pet: petsById[task.petId],
                     completion: ref.watch(
                       latestCareCompletionProvider(task.id),
                     ),
@@ -78,7 +79,7 @@ class _HistoryCard extends StatelessWidget {
   });
 
   final CareTask task;
-  final Pet pet;
+  final Pet? pet;
   final CareCompletion? completion;
 
   @override
@@ -107,7 +108,7 @@ class _HistoryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${pet.name} · ${task.title}',
+                  '${pet?.name ?? '已删除的宠物'} · ${task.title}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),

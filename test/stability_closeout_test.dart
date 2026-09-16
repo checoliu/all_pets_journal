@@ -1,7 +1,24 @@
+import 'dart:math';
+
 import 'package:all_pets_journal/app/app.dart';
+import 'package:all_pets_journal/core/persistence/app_database.dart';
+import 'package:all_pets_journal/core/persistence/id_generator.dart';
+import 'package:all_pets_journal/core/persistence/local_actor_identity_service.dart';
+import 'package:all_pets_journal/core/persistence/mappers/care_completion_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/mappers/care_task_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/mappers/pet_record_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/mappers/pet_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/mappers/reminder_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/persistence_providers.dart';
+import 'package:all_pets_journal/core/persistence/repositories/app_metadata_repository.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
+import 'package:all_pets_journal/features/care/data/drift_care_completion_repository.dart';
+import 'package:all_pets_journal/features/care/data/drift_care_task_repository.dart';
+import 'package:all_pets_journal/features/care/presentation/today_care_section.dart';
 import 'package:all_pets_journal/features/care/providers/care_providers.dart';
+import 'package:all_pets_journal/features/care/services/care_schedule_service.dart';
+import 'package:all_pets_journal/features/care/services/care_task_action_service.dart';
 import 'package:all_pets_journal/features/pets/data/pet_repository.dart';
 import 'package:all_pets_journal/features/pets/data/in_memory_pet_repository.dart';
 import 'package:all_pets_journal/features/records/add_record_page.dart';
@@ -11,7 +28,10 @@ import 'package:all_pets_journal/features/reminders/data/in_memory_reminder_repo
 import 'package:all_pets_journal/features/reminders/data/reminder_repository.dart';
 import 'package:all_pets_journal/features/reminders/providers/reminder_providers.dart';
 import 'package:all_pets_journal/models/pet.dart';
+import 'package:all_pets_journal/models/care_task.dart';
+import 'package:all_pets_journal/models/care_completion.dart';
 import 'package:all_pets_journal/models/pet_record.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +39,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/test_persistence.dart';
 
 final _fixedNow = DateTime(2026, 7, 26, 10);
+const _petMapper = PetRowMapper();
+const _taskMapper = CareTaskRowMapper();
+const _completionMapper = CareCompletionRowMapper();
+const _recordMapper = PetRecordRowMapper();
+const _reminderMapper = ReminderRowMapper();
+
+class _NoWatchDriftCareTaskRepository extends DriftCareTaskRepository {
+  _NoWatchDriftCareTaskRepository(super.database, super.mapper);
+
+  @override
+  Stream<List<CareTask>> watchAll() => Stream<List<CareTask>>.empty();
+}
+
+class _NoWatchDriftCareCompletionRepository
+    extends DriftCareCompletionRepository {
+  _NoWatchDriftCareCompletionRepository(super.database, super.mapper);
+
+  @override
+  Stream<List<CareCompletion>> watchAll() =>
+      Stream<List<CareCompletion>>.empty();
+}
 
 class _FailingRecordRepository implements RecordRepository {
   @override
@@ -98,6 +139,21 @@ Future<void> _openCompletion(
   await tester.tap(button);
   await tester.pumpAndSettle();
 }
+
+CareTask _persistedCareTask() => CareTask(
+  id: 'persisted-failure-task',
+  petId: mockPets.first.id,
+  title: '持久化失败任务',
+  taskType: CareTaskType.feeding,
+  scheduledAt: _fixedNow.add(const Duration(hours: 1)),
+  dueAt: _fixedNow.add(const Duration(hours: 2)),
+  repeatRule: const CareRepeatRule.once(),
+  status: CareTaskStatus.pending,
+  priority: CareTaskPriority.normal,
+  generatedRecordType: PetRecordType.feeding,
+  createdAt: _fixedNow,
+  updatedAt: _fixedNow,
+);
 
 Future<void> _completeWithNote(
   WidgetTester tester,
@@ -291,6 +347,78 @@ void main() {
 
     expect(() => controller.addListener(() {}), throwsFlutterError);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('持久化完成失败后弹窗保持可重试且不显示成功反馈', (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    await database.verifyOpen();
+    await database
+        .into(database.pets)
+        .insert(_petMapper.toCompanion(mockPets.first, operationId: 'ui-pet'));
+    final task = _persistedCareTask();
+    await database
+        .into(database.careTasks)
+        .insert(_taskMapper.toCompanion(task));
+    final failingActionService = CareTaskActionService(
+      database: database,
+      actor: LocalActorIdentityService(AppMetadataRepository(database)),
+      ids: IdGenerator(random: Random(4), clock: () => _fixedNow),
+      schedule: const CareScheduleService(),
+      taskMapper: _taskMapper,
+      completionMapper: _completionMapper,
+      recordMapper: _recordMapper,
+      reminderMapper: _reminderMapper,
+      beforeStage: (_) async => throw Exception('synthetic persisted failure'),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          careClockProvider.overrideWithValue(() => _fixedNow),
+          currentPetProvider.overrideWithValue(mockPets.first),
+          petsProvider.overrideWith((ref) => Stream.value([mockPets.first])),
+          todayCareTasksProvider.overrideWithValue([task]),
+          careTaskRepositoryProvider.overrideWithValue(
+            _NoWatchDriftCareTaskRepository(database, _taskMapper),
+          ),
+          careCompletionRepositoryProvider.overrideWithValue(
+            _NoWatchDriftCareCompletionRepository(database, _completionMapper),
+          ),
+          careTaskActionServiceProvider.overrideWithValue(failingActionService),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: TodayCareSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await _openCompletion(tester, taskId: task.id);
+    await tester.enterText(
+      find.byKey(const Key('care-completion-note')),
+      '失败后仍可修改',
+    );
+    final confirm = find.byKey(const Key('confirm-care-completion'));
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('complete-care-dialog')), findsOneWidget);
+    expect(find.text('保存失败，请稍后重试'), findsOneWidget);
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+    expect(find.byKey(const Key('app-success-feedback')), findsNothing);
+
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('complete-care-dialog')), findsOneWidget);
+    expect(find.byKey(const Key('app-success-feedback')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump();
   });
 
   testWidgets('添加记录快速连续点击只保存一条', (tester) async {

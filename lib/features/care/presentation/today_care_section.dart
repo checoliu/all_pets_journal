@@ -20,7 +20,10 @@ class TodayCareSection extends ConsumerWidget {
     final currentPet = ref.watch(currentPetProvider);
     final tasks = ref.watch(todayCareTasksProvider);
     final scope = ref.watch(careTaskScopeProvider);
-    final pets = ref.watch(petsProvider).value ?? const <Pet>[];
+    final petsAsync = ref.watch(petsProvider);
+    final petsById = <String, Pet>{
+      for (final pet in petsAsync.value ?? const <Pet>[]) pet.id: pet,
+    };
     final processingTaskIds = ref.watch(
       careLoopProvider.select((state) => state.processingTaskIds),
     );
@@ -68,11 +71,16 @@ class TodayCareSection extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.sm),
         _CareTaskList(
-          tasks: tasks,
-          pets: pets,
+          tasks: [
+            for (final task in tasks)
+              if (petsById[task.petId] case final pet?)
+                _ResolvedCareTask(task: task, pet: pet),
+          ],
           processingTaskIds: processingTaskIds,
-          onComplete: (task) => _confirmCompletion(context, ref, task),
-          onSkip: (task) => _confirmSkip(context, ref, task),
+          onComplete: (resolvedTask) =>
+              _confirmCompletion(context, ref, resolvedTask.task),
+          onSkip: (resolvedTask) =>
+              _confirmSkip(context, ref, resolvedTask.task),
         ),
       ],
     );
@@ -83,10 +91,11 @@ class TodayCareSection extends ConsumerWidget {
     WidgetRef ref,
     CareTask task,
   ) async {
-    final pet = ref
-        .read(petsProvider)
-        .value!
-        .firstWhere((candidate) => candidate.id == task.petId);
+    final pet = _resolveCurrentPet(ref, task.petId);
+    if (pet == null) {
+      _showUnavailablePetFeedback(context);
+      return;
+    }
     final result = await showDialog<CareActionResult>(
       context: context,
       builder: (dialogContext) => _CareCompletionDialog(
@@ -115,6 +124,13 @@ class TodayCareSection extends ConsumerWidget {
     WidgetRef ref,
     CareTask task,
   ) async {
+    if (!context.mounted) {
+      return;
+    }
+    if (_resolveCurrentPet(ref, task.petId) == null) {
+      _showUnavailablePetFeedback(context);
+      return;
+    }
     final result = await showDialog<CareActionResult>(
       context: context,
       builder: (dialogContext) => _CareSkipDialog(
@@ -132,6 +148,25 @@ class TodayCareSection extends ConsumerWidget {
 
   void _showCareSuccess(BuildContext context, String message) {
     showAppSuccessFeedback(context, message);
+  }
+
+  Pet? _resolveCurrentPet(WidgetRef ref, String petId) {
+    for (final pet in ref.read(petsProvider).value ?? const <Pet>[]) {
+      if (pet.id == petId) {
+        return pet;
+      }
+    }
+    return null;
+  }
+
+  void _showUnavailablePetFeedback(BuildContext context) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) {
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('宠物资料已不可用，无法处理此任务')));
   }
 }
 
@@ -510,17 +545,15 @@ String _dateTimeLabel(DateTime value) =>
 class _CareTaskList extends StatelessWidget {
   const _CareTaskList({
     required this.tasks,
-    required this.pets,
     required this.processingTaskIds,
     required this.onComplete,
     required this.onSkip,
   });
 
-  final List<CareTask> tasks;
-  final List<Pet> pets;
+  final List<_ResolvedCareTask> tasks;
   final Set<String> processingTaskIds;
-  final ValueChanged<CareTask> onComplete;
-  final ValueChanged<CareTask> onSkip;
+  final ValueChanged<_ResolvedCareTask> onComplete;
+  final ValueChanged<_ResolvedCareTask> onSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -543,9 +576,9 @@ class _CareTaskList extends StatelessWidget {
         children: [
           for (var index = 0; index < tasks.length; index++) ...[
             _CareTaskTile(
-              task: tasks[index],
-              pet: pets.firstWhere((pet) => pet.id == tasks[index].petId),
-              isProcessing: processingTaskIds.contains(tasks[index].id),
+              task: tasks[index].task,
+              pet: tasks[index].pet,
+              isProcessing: processingTaskIds.contains(tasks[index].task.id),
               onComplete: () => onComplete(tasks[index]),
               onSkip: () => onSkip(tasks[index]),
             ),
@@ -559,6 +592,13 @@ class _CareTaskList extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ResolvedCareTask {
+  const _ResolvedCareTask({required this.task, required this.pet});
+
+  final CareTask task;
+  final Pet pet;
 }
 
 class _CareTaskTile extends StatelessWidget {
@@ -678,7 +718,7 @@ class _CareTaskTile extends StatelessWidget {
                           ),
                         ],
                       );
-                      if (action == 'skip' && context.mounted) {
+                      if (action == 'skip') {
                         onSkip();
                       }
                     },

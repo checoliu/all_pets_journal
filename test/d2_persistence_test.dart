@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -14,11 +15,13 @@ import 'package:all_pets_journal/core/persistence/mappers/pet_record_row_mapper.
 import 'package:all_pets_journal/core/persistence/mappers/pet_row_mapper.dart';
 import 'package:all_pets_journal/core/persistence/mappers/reminder_row_mapper.dart';
 import 'package:all_pets_journal/core/persistence/mappers/user_preference_row_mapper.dart';
+import 'package:all_pets_journal/core/persistence/persistence_providers.dart';
 import 'package:all_pets_journal/core/persistence/repositories/app_metadata_repository.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
+import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/care/data/drift_care_completion_repository.dart';
 import 'package:all_pets_journal/features/care/data/drift_care_task_repository.dart';
-import 'package:all_pets_journal/features/care/services/care_action_result.dart';
+import 'package:all_pets_journal/features/care/providers/care_providers.dart';
 import 'package:all_pets_journal/features/care/services/care_schedule_service.dart';
 import 'package:all_pets_journal/features/care/services/care_task_action_service.dart';
 import 'package:all_pets_journal/features/pets/services/pet_lifecycle_service.dart';
@@ -33,6 +36,7 @@ import 'package:all_pets_journal/models/user_preferences.dart';
 import 'package:all_pets_journal/models/weight_unit.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _petMapper = PetRowMapper();
@@ -530,6 +534,100 @@ void main() {
   });
 
   group('completeCareTask transaction', () {
+    test('文件数据库 reopen 后保留完成、跳过和照护历史事实', () async {
+      final directory = await Directory.systemTemp.createTemp('all-pets-care-');
+      addTearDown(() => directory.delete(recursive: true));
+      final file = File('${directory.path}/care.sqlite');
+      var database = AppDatabase(NativeDatabase(file));
+      var databaseClosed = false;
+      Future<void> closeCurrentDatabase() async {
+        if (databaseClosed) {
+          return;
+        }
+        await database.close();
+        databaseClosed = true;
+      }
+
+      addTearDown(closeCurrentDatabase);
+      await database.verifyOpen();
+      await _insertPet(database, 'pet-1');
+      final completedTask = _task(id: 'complete-after-reopen');
+      final skippedTask = _task(
+        id: 'skip-after-reopen',
+        generatedRecordType: null,
+      );
+      await database
+          .into(database.careTasks)
+          .insert(_taskMapper.toCompanion(completedTask));
+      await database
+          .into(database.careTasks)
+          .insert(_taskMapper.toCompanion(skippedTask));
+      final actions = _actionService(database);
+      await actions.completeCareTask(
+        CompleteCareTaskCommand(
+          taskId: 'complete-after-reopen',
+          idempotencyKey: 'complete-after-reopen-key',
+          note: '重开后保留的完成备注',
+          completedAt: DateTime(2025, 1, 31, 9),
+        ),
+      );
+      await actions.skipCareTask(
+        taskId: 'skip-after-reopen',
+        reason: '重开后保留的跳过原因',
+        at: DateTime(2025, 1, 31, 9, 30),
+      );
+      await closeCurrentDatabase();
+
+      database = AppDatabase(NativeDatabase(file));
+      databaseClosed = false;
+      await database.verifyOpen();
+      final taskRepository = DriftCareTaskRepository(database, _taskMapper);
+      final completionRepository = DriftCareCompletionRepository(
+        database,
+        _completionMapper,
+      );
+      final restoredCompleted = await taskRepository.fetchById(
+        completedTask.id,
+      );
+      final restoredSkipped = await taskRepository.fetchById(skippedTask.id);
+      final restoredCompletion = await completionRepository.byTask(
+        completedTask.id,
+      );
+
+      expect(restoredCompleted?.status, CareTaskStatus.completed);
+      expect(restoredSkipped?.status, CareTaskStatus.skipped);
+      expect(restoredSkipped?.skipReason, '重开后保留的跳过原因');
+      expect(restoredCompletion?.note, '重开后保留的完成备注');
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          careClockProvider.overrideWithValue(() => DateTime(2025, 1, 31, 10)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final historyReady = Completer<void>();
+      final subscription = container.listen(careLoopProvider, (_, state) {
+        if (state.tasks.length == 2 &&
+            state.completions.any((item) => item.taskId == completedTask.id) &&
+            !historyReady.isCompleted) {
+          historyReady.complete();
+        }
+      }, fireImmediately: true);
+      addTearDown(subscription.close);
+      await historyReady.future.timeout(const Duration(seconds: 2));
+
+      final history = container.read(careHistoryTasksProvider);
+      expect(
+        history.map((task) => task.id),
+        containsAll([completedTask.id, skippedTask.id]),
+      );
+      expect(
+        container.read(latestCareCompletionProvider(completedTask.id))?.note,
+        '重开后保留的完成备注',
+      );
+    });
+
     test('带 Record 完成、同 key 重放幂等、不同 key 不新增事实', () async {
       final database = _memoryDatabase();
       addTearDown(database.close);

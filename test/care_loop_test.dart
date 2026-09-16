@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:all_pets_journal/app/app.dart';
+import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
 import 'package:all_pets_journal/features/care/data/in_memory_care_completion_repository.dart';
 import 'package:all_pets_journal/features/care/data/in_memory_care_record_repository.dart';
 import 'package:all_pets_journal/features/care/data/in_memory_care_task_repository.dart';
+import 'package:all_pets_journal/features/care/presentation/care_history_page.dart';
+import 'package:all_pets_journal/features/care/presentation/today_care_section.dart';
 import 'package:all_pets_journal/features/care/providers/care_providers.dart';
 import 'package:all_pets_journal/features/care/services/care_schedule_service.dart';
 import 'package:all_pets_journal/models/care_completion.dart';
 import 'package:all_pets_journal/models/care_task.dart';
+import 'package:all_pets_journal/models/pet.dart';
 import 'package:all_pets_journal/models/pet_record.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +25,7 @@ final _fixedNow = DateTime(2026, 7, 26, 10);
 CareTask _task({
   String id = 'task-1',
   String petId = 'pet-cat',
+  String? title,
   CareTaskType type = CareTaskType.custom,
   CareTaskStatus status = CareTaskStatus.pending,
   DateTime? scheduledAt,
@@ -31,7 +38,7 @@ CareTask _task({
   return CareTask(
     id: id,
     petId: petId,
-    title: '测试任务 $id',
+    title: title ?? '测试任务 $id',
     taskType: type,
     scheduledAt: schedule,
     dueAt: dueAt ?? schedule.add(const Duration(minutes: 30)),
@@ -87,7 +94,299 @@ Future<void> _pumpApp(
   await tester.pumpAndSettle();
 }
 
+Future<void> _pumpCareSurface(
+  WidgetTester tester, {
+  required Widget child,
+  required List<CareTask> todayTasks,
+  required List<CareTask> historyTasks,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        ...seededPersistenceOverrides(includeCare: false),
+        careClockProvider.overrideWithValue(() => _fixedNow),
+        careTaskRepositoryProvider.overrideWithValue(
+          InMemoryCareTaskRepository([...todayTasks, ...historyTasks]),
+        ),
+        careCompletionRepositoryProvider.overrideWithValue(
+          InMemoryCareCompletionRepository(),
+        ),
+        careRecordRepositoryProvider.overrideWithValue(
+          InMemoryCareRecordRepository(),
+        ),
+        todayCareTasksProvider.overrideWithValue(todayTasks),
+        careHistoryTasksProvider.overrideWithValue(historyTasks),
+      ],
+      child: MaterialApp(home: child),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('宠物关系在点击前失效时不会打开照护操作', (tester) async {
+    final petChanges = StreamController<List<Pet>>();
+    addTearDown(() {
+      petChanges.close();
+    });
+    final task = _task(id: 'relationship-check-task');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...seededPersistenceOverrides(includeCare: false),
+          careClockProvider.overrideWithValue(() => _fixedNow),
+          petsProvider.overrideWith((ref) => petChanges.stream),
+          currentPetProvider.overrideWithValue(mockPets.first),
+          careTaskRepositoryProvider.overrideWithValue(
+            InMemoryCareTaskRepository([task]),
+          ),
+          careCompletionRepositoryProvider.overrideWithValue(
+            InMemoryCareCompletionRepository(),
+          ),
+          careRecordRepositoryProvider.overrideWithValue(
+            InMemoryCareRecordRepository(),
+          ),
+          todayCareTasksProvider.overrideWithValue([task]),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: TodayCareSection()),
+          ),
+        ),
+      ),
+    );
+    petChanges.add([mockPets.first]);
+    await tester.pump();
+
+    final complete = find.byKey(
+      const Key('complete-task-relationship-check-task'),
+    );
+    expect(complete, findsOneWidget);
+
+    petChanges.add(const <Pet>[]);
+    await tester.idle();
+
+    await tester.tap(complete);
+    await tester.pump();
+    expect(find.byKey(const Key('complete-care-dialog')), findsNothing);
+    expect(find.text('宠物资料已不可用，无法处理此任务'), findsOneWidget);
+  });
+
+  testWidgets('宠物关系在点击前失效时不会打开跳过操作', (tester) async {
+    final petChanges = StreamController<List<Pet>>();
+    addTearDown(() {
+      petChanges.close();
+    });
+    final task = _task(id: 'relationship-check-skip-task');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...seededPersistenceOverrides(includeCare: false),
+          careClockProvider.overrideWithValue(() => _fixedNow),
+          petsProvider.overrideWith((ref) => petChanges.stream),
+          currentPetProvider.overrideWithValue(mockPets.first),
+          careTaskRepositoryProvider.overrideWithValue(
+            InMemoryCareTaskRepository([task]),
+          ),
+          careCompletionRepositoryProvider.overrideWithValue(
+            InMemoryCareCompletionRepository(),
+          ),
+          careRecordRepositoryProvider.overrideWithValue(
+            InMemoryCareRecordRepository(),
+          ),
+          todayCareTasksProvider.overrideWithValue([task]),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: TodayCareSection()),
+          ),
+        ),
+      ),
+    );
+    petChanges.add([mockPets.first]);
+    await tester.pump();
+
+    final menu = find.byKey(
+      const Key('task-menu-relationship-check-skip-task'),
+    );
+    expect(menu, findsOneWidget);
+
+    petChanges.add(const <Pet>[]);
+    await tester.idle();
+
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('跳过任务'));
+    await tester.pump();
+    expect(find.byKey(const Key('skip-care-dialog')), findsNothing);
+    expect(find.text('宠物资料已不可用，无法处理此任务'), findsOneWidget);
+  });
+
+  testWidgets('跳过选择返回时已销毁今日照护不会读取已销毁的 provider', (tester) async {
+    final showCare = ValueNotifier(true);
+    addTearDown(showCare.dispose);
+    final task = _task(id: 'disposed-care-surface-task');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...seededPersistenceOverrides(includeCare: false),
+          careClockProvider.overrideWithValue(() => _fixedNow),
+          petsProvider.overrideWith((ref) => Stream.value([mockPets.first])),
+          currentPetProvider.overrideWithValue(mockPets.first),
+          careTaskRepositoryProvider.overrideWithValue(
+            InMemoryCareTaskRepository([task]),
+          ),
+          careCompletionRepositoryProvider.overrideWithValue(
+            InMemoryCareCompletionRepository(),
+          ),
+          careRecordRepositoryProvider.overrideWithValue(
+            InMemoryCareRecordRepository(),
+          ),
+          todayCareTasksProvider.overrideWithValue([task]),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: showCare,
+              builder: (context, visible, child) => visible
+                  ? const SingleChildScrollView(child: TodayCareSection())
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const Key('task-menu-disposed-care-surface-task')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-choice-sheet')), findsOneWidget);
+
+    showCare.value = false;
+    await tester.pump();
+    expect(find.byType(TodayCareSection), findsNothing);
+
+    await tester.tap(find.byKey(const Key('app-choice-option-skip')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('skip-care-dialog')), findsNothing);
+  });
+
+  testWidgets('失效宠物关系不会让今日照护或历史崩溃', (tester) async {
+    final validTask = _task(id: 'valid-task', title: '正常补水');
+    final orphanTask = _task(
+      id: 'orphan-task',
+      petId: 'deleted-pet',
+      title: '历史清洁',
+      status: CareTaskStatus.completed,
+    );
+
+    await _pumpCareSurface(
+      tester,
+      child: const Scaffold(
+        body: SingleChildScrollView(child: TodayCareSection()),
+      ),
+      todayTasks: [validTask, orphanTask],
+      historyTasks: [orphanTask],
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('complete-task-valid-task')), findsOneWidget);
+    expect(find.byKey(const Key('complete-task-orphan-task')), findsNothing);
+    expect(find.byKey(const Key('task-menu-orphan-task')), findsNothing);
+
+    await _pumpCareSurface(
+      tester,
+      child: const CareHistoryPage(),
+      todayTasks: [validTask],
+      historyTasks: [orphanTask],
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('已删除的宠物 · 历史清洁'), findsOneWidget);
+    expect(find.text('orphan-task'), findsNothing);
+  });
+
+  test('照护历史保留失效宠物的终态事实', () async {
+    final orphanTask = _task(
+      id: 'orphan-history-task',
+      petId: 'deleted-pet',
+      status: CareTaskStatus.skipped,
+    );
+    final container = _container(tasks: [orphanTask]);
+    addTearDown(container.dispose);
+    await waitForSeededPersistence(container);
+
+    expect(container.read(careHistoryTasksProvider), contains(orphanTask));
+  });
+
+  test('今日照护在当前与全部宠物范围内稳定投影', () async {
+    final noTaskContainer = _container(tasks: const []);
+    addTearDown(noTaskContainer.dispose);
+    await waitForSeededPersistence(noTaskContainer);
+    expect(noTaskContainer.read(todayCareTasksProvider), isEmpty);
+
+    final currentPetTask = _task(
+      id: 'cat-pending',
+      scheduledAt: _fixedNow.add(const Duration(hours: 3)),
+    );
+    final overdueTask = _task(
+      id: 'bird-overdue',
+      petId: 'pet-bird',
+      status: CareTaskStatus.overdue,
+      scheduledAt: _fixedNow.subtract(const Duration(hours: 2)),
+      dueAt: _fixedNow.subtract(const Duration(minutes: 1)),
+    );
+    final soonTask = _task(
+      id: 'dog-soon',
+      petId: 'pet-dog',
+      scheduledAt: _fixedNow.add(const Duration(minutes: 30)),
+      dueAt: _fixedNow.add(const Duration(minutes: 45)),
+    );
+    final completedTask = _task(
+      id: 'aquarium-completed',
+      petId: 'pet-aquarium',
+      status: CareTaskStatus.completed,
+      scheduledAt: _fixedNow.add(const Duration(hours: 2)),
+    );
+    final skippedTask = _task(
+      id: 'reptile-skipped',
+      petId: 'pet-reptile',
+      status: CareTaskStatus.skipped,
+      scheduledAt: _fixedNow.add(const Duration(hours: 2)),
+    );
+    final container = _container(
+      tasks: [
+        currentPetTask,
+        overdueTask,
+        soonTask,
+        completedTask,
+        skippedTask,
+      ],
+    );
+    addTearDown(container.dispose);
+    await waitForSeededPersistence(container);
+
+    expect(container.read(todayCareTasksProvider), [currentPetTask]);
+
+    container.read(careTaskScopeProvider.notifier).showAllPets();
+    expect(container.read(todayCareTasksProvider).map((task) => task.id), [
+      overdueTask.id,
+      soonTask.id,
+      currentPetTask.id,
+      completedTask.id,
+      skippedTask.id,
+    ]);
+
+    container.read(careTaskScopeProvider.notifier).showCurrentPet();
+    expect(container.read(todayCareTasksProvider), [currentPetTask]);
+  });
+
   test('当前宠物模式只显示当前宠物任务', () async {
     final container = createSeededPersistenceContainer(
       overrides: [careClockProvider.overrideWithValue(() => _fixedNow)],
