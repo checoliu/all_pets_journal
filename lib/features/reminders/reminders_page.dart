@@ -36,13 +36,25 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     final pet = ref.watch(currentPetProvider);
     final reminders = ref.watch(currentPetRemindersProvider);
     final tasks = ref.watch(careLoopProvider).tasks;
+    CareTask? actionableTaskFor(PetReminder reminder) {
+      for (final task in tasks) {
+        if (task.sourceReminderId == reminder.id &&
+            (task.status == CareTaskStatus.pending ||
+                task.status == CareTaskStatus.overdue)) {
+          return task;
+        }
+      }
+      return null;
+    }
+
     bool isCompleted(PetReminder reminder) =>
-        tasks.any(
-          (task) =>
-              task.sourceReminderId == reminder.id &&
-              task.status == CareTaskStatus.completed,
-        ) ||
-        _sessionCompletedReminderIds.contains(reminder.id);
+        actionableTaskFor(reminder) == null &&
+        (tasks.any(
+              (task) =>
+                  task.sourceReminderId == reminder.id &&
+                  task.status == CareTaskStatus.completed,
+            ) ||
+            _sessionCompletedReminderIds.contains(reminder.id));
     final completedTaskCount = reminders.where(isCompleted).length;
     if (pet == null) {
       return const Scaffold(
@@ -95,12 +107,22 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
               )
             else
               for (final reminder in reminders) ...[
-                _ReminderCard(
-                  reminder: reminder,
-                  isCompleted: isCompleted(reminder),
-                  isProcessing: _processingReminderIds.contains(reminder.id),
-                  onCompleteTask: () => _completeLinkedTask(reminder),
-                  onMore: () => _showReminderActions(reminder),
+                Builder(
+                  builder: (context) {
+                    final actionableTask = actionableTaskFor(reminder);
+                    return _ReminderCard(
+                      reminder: reminder,
+                      isCompleted: isCompleted(reminder),
+                      hasActionableTask: actionableTask != null,
+                      isProcessing: _processingReminderIds.contains(
+                        reminder.id,
+                      ),
+                      onCompleteTask: actionableTask == null
+                          ? null
+                          : () => _completeLinkedTask(reminder, actionableTask),
+                      onMore: () => _showReminderActions(reminder),
+                    );
+                  },
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
@@ -120,37 +142,30 @@ class _RemindersPageState extends ConsumerState<RemindersPage> {
     );
   }
 
-  Future<void> _completeLinkedTask(PetReminder reminder) async {
+  Future<void> _completeLinkedTask(PetReminder reminder, CareTask task) async {
     if (_processingReminderIds.contains(reminder.id)) {
       return;
     }
     setState(() => _processingReminderIds.add(reminder.id));
     var saved = false;
-    final task = ref
-        .read(careLoopProvider)
-        .tasks
-        .where(
-          (item) =>
-              item.sourceReminderId == reminder.id &&
-              (item.status == CareTaskStatus.pending ||
-                  item.status == CareTaskStatus.overdue),
-        )
-        .firstOrNull;
-    if (task != null) {
+    try {
       final result = await ref
           .read(careLoopProvider.notifier)
           .completeTaskPersisted(taskId: task.id);
       saved = result.isSuccess;
+      if (saved && mounted) {
+        _sessionCompletedReminderIds.add(reminder.id);
+      }
+    } catch (_) {
+      saved = false;
+    } finally {
+      if (mounted) {
+        setState(() => _processingReminderIds.remove(reminder.id));
+      }
     }
-    if (saved && mounted) {
-      _sessionCompletedReminderIds.add(reminder.id);
-    }
-    if (saved && mounted) setState(() {});
-    await WidgetsBinding.instance.endOfFrame;
     if (!mounted) {
       return;
     }
-    setState(() => _processingReminderIds.remove(reminder.id));
     if (!saved) {
       _showError('无法完成对应照护任务，请在“今日照护”中查看状态');
     } else {
@@ -542,6 +557,7 @@ class _ReminderCard extends StatelessWidget {
   const _ReminderCard({
     required this.reminder,
     required this.isCompleted,
+    required this.hasActionableTask,
     required this.isProcessing,
     required this.onCompleteTask,
     required this.onMore,
@@ -549,8 +565,9 @@ class _ReminderCard extends StatelessWidget {
 
   final PetReminder reminder;
   final bool isCompleted;
+  final bool hasActionableTask;
   final bool isProcessing;
-  final VoidCallback onCompleteTask;
+  final VoidCallback? onCompleteTask;
   final VoidCallback onMore;
 
   @override
@@ -574,8 +591,10 @@ class _ReminderCard extends StatelessWidget {
                 )
               : IconButton(
                   key: Key('complete-reminder-task-${reminder.id}'),
-                  tooltip: '完成关联照护任务',
-                  onPressed: isProcessing ? null : onCompleteTask,
+                  tooltip: hasActionableTask ? '完成关联照护任务' : '暂无可完成的照护任务',
+                  onPressed: isProcessing || !hasActionableTask
+                      ? null
+                      : onCompleteTask,
                   icon: const Icon(Icons.circle_outlined),
                 ),
           title: Row(
@@ -610,11 +629,17 @@ class _ReminderCard extends StatelessWidget {
               ],
             ],
           ),
-          subtitle: Text(
-            '${reminder.dueAt.month}月${reminder.dueAt.day}日 '
-            '${reminder.dueAt.hour.toString().padLeft(2, '0')}:'
-            '${reminder.dueAt.minute.toString().padLeft(2, '0')}'
-            ' · ${reminder.scheduleLabel}',
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${reminder.dueAt.month}月${reminder.dueAt.day}日 '
+                '${reminder.dueAt.hour.toString().padLeft(2, '0')}:'
+                '${reminder.dueAt.minute.toString().padLeft(2, '0')}'
+                ' · ${reminder.scheduleLabel}',
+              ),
+              if (!completed && !hasActionableTask) const Text('暂无可完成的照护任务'),
+            ],
           ),
           trailing: IconButton(
             key: Key('reminder-more-${reminder.id}'),

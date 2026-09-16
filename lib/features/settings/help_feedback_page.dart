@@ -88,6 +88,12 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                   ),
                   Divider(),
                   _HelpItem(
+                    icon: Icons.dashboard_customize_outlined,
+                    title: '当前有哪些主要页面？',
+                    description: '当前主标签是：首页、日历、小万、我的；数据保存在当前设备，不会自动同步到云端。',
+                  ),
+                  Divider(),
+                  _HelpItem(
                     icon: Icons.lightbulb_outline_rounded,
                     title: '小万现在可以生成内容吗？',
                     description: '还不可以。小万还在准备中，当前不会上传宠物资料、记录或媒体，也不会生成演示回复。',

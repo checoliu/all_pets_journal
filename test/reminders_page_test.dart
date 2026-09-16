@@ -2,9 +2,15 @@ import 'package:all_pets_journal/app/app.dart';
 import 'package:all_pets_journal/features/reminders/data/in_memory_reminder_repository.dart';
 import 'package:all_pets_journal/features/reminders/data/reminder_repository.dart';
 import 'package:all_pets_journal/features/reminders/providers/reminder_providers.dart';
+import 'package:all_pets_journal/features/care/data/in_memory_care_completion_repository.dart';
+import 'package:all_pets_journal/features/care/data/in_memory_care_record_repository.dart';
+import 'package:all_pets_journal/features/care/data/in_memory_care_task_repository.dart';
+import 'package:all_pets_journal/features/care/providers/care_providers.dart';
+import 'package:all_pets_journal/models/care_task.dart';
 import 'package:all_pets_journal/models/pet_reminder.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/test_persistence.dart';
@@ -16,6 +22,7 @@ Future<void> _pumpReminders(
   ReminderRepository repository, {
   String initialLocation = '/reminders',
   Size size = const Size(390, 844),
+  List<Override> extraOverrides = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -24,8 +31,12 @@ Future<void> _pumpReminders(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...seededPersistenceOverrides(reminderRepository: repository),
+        ...seededPersistenceOverrides(
+          reminderRepository: repository,
+          includeCare: extraOverrides.isEmpty,
+        ),
         reminderClockProvider.overrideWithValue(() => _fixedNow),
+        ...extraOverrides,
       ],
       child: AllPetsJournalApp(initialLocation: initialLocation),
     ),
@@ -45,6 +56,38 @@ class _FailingReminderRepository implements ReminderRepository {
 
   @override
   bool delete(String id) => false;
+}
+
+class _ThrowingPersistedCareLoopNotifier extends CareLoopNotifier {
+  @override
+  CareLoopState build() => CareLoopState(
+    tasks: [
+      CareTask(
+        id: 'persisted-failure-task',
+        petId: 'pet-cat',
+        title: '持久化失败任务',
+        taskType: CareTaskType.custom,
+        scheduledAt: _fixedNow,
+        status: CareTaskStatus.pending,
+        priority: CareTaskPriority.normal,
+        sourceReminderId: 'persisted-failure-reminder',
+        createdAt: _fixedNow,
+        updatedAt: _fixedNow,
+      ),
+    ],
+    completions: const [],
+    generatedRecords: const [],
+  );
+
+  @override
+  Future<CareActionResult> completeTaskPersisted({
+    required String taskId,
+    String? note,
+    bool force = false,
+    String? overrideReason,
+  }) => Future<CareActionResult>.error(
+    StateError('模拟本地持久化写入失败'),
+  );
 }
 
 Future<void> _openForm(WidgetTester tester) async {
@@ -73,6 +116,136 @@ void main() {
     expect(find.byKey(const Key('new-reminder-dialog')), findsOneWidget);
     expect(find.byKey(const Key('new-reminder-title-field')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('没有可执行关联任务的提醒不会显示假完成操作', (tester) async {
+    final reminder = PetReminder(
+      id: 'reminder-without-task',
+      petId: 'pet-cat',
+      title: '没有关联任务',
+      dueAt: _fixedNow.add(const Duration(hours: 1)),
+    );
+    final repository = InMemoryReminderRepository([reminder]);
+    await _pumpReminders(
+      tester,
+      repository,
+      extraOverrides: [
+        careTaskRepositoryProvider.overrideWithValue(
+          InMemoryCareTaskRepository(),
+        ),
+        careCompletionRepositoryProvider.overrideWithValue(
+          InMemoryCareCompletionRepository(),
+        ),
+        careRecordRepositoryProvider.overrideWithValue(
+          InMemoryCareRecordRepository(),
+        ),
+      ],
+    );
+
+    final complete = tester.widget<IconButton>(
+      find.byKey(Key('complete-reminder-task-${reminder.id}')),
+    );
+    expect(complete.onPressed, isNull);
+    expect(find.text('暂无可完成的照护任务'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(Key('complete-reminder-task-${reminder.id}')),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    expect(repository.getAll(), hasLength(1));
+    expect(find.text('已完成关联照护任务'), findsNothing);
+
+    final more = tester.widget<IconButton>(
+      find.byKey(Key('reminder-more-${reminder.id}')),
+    );
+    expect(more.onPressed, isNotNull);
+    await tester.tap(find.byKey(Key('reminder-more-${reminder.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('编辑提醒'), findsOneWidget);
+    expect(find.text('删除提醒'), findsOneWidget);
+  });
+
+  testWidgets('重复提醒存在当前待办时仍可完成下一次 occurrence', (tester) async {
+    final reminder = PetReminder(
+      id: 'repeating-reminder',
+      petId: 'pet-cat',
+      title: '每日照护',
+      dueAt: _fixedNow,
+      repeatRule: const CareRepeatRule.daily(),
+    );
+    final repository = InMemoryReminderRepository([reminder]);
+    await _pumpReminders(
+      tester,
+      repository,
+      extraOverrides: [
+        careTaskRepositoryProvider.overrideWithValue(
+          InMemoryCareTaskRepository([
+            CareTask(
+              id: 'completed-occurrence',
+              petId: reminder.petId,
+              title: reminder.title,
+              taskType: CareTaskType.custom,
+              scheduledAt: _fixedNow.subtract(const Duration(days: 1)),
+              status: CareTaskStatus.completed,
+              priority: CareTaskPriority.normal,
+              sourceReminderId: reminder.id,
+              createdAt: _fixedNow,
+              updatedAt: _fixedNow,
+            ),
+            CareTask(
+              id: 'pending-occurrence',
+              petId: reminder.petId,
+              title: reminder.title,
+              taskType: CareTaskType.custom,
+              scheduledAt: _fixedNow.add(const Duration(days: 1)),
+              status: CareTaskStatus.pending,
+              priority: CareTaskPriority.normal,
+              sourceReminderId: reminder.id,
+              createdAt: _fixedNow,
+              updatedAt: _fixedNow,
+            ),
+          ]),
+        ),
+        careCompletionRepositoryProvider.overrideWithValue(
+          InMemoryCareCompletionRepository(),
+        ),
+        careRecordRepositoryProvider.overrideWithValue(
+          InMemoryCareRecordRepository(),
+        ),
+      ],
+    );
+
+    final complete = tester.widget<IconButton>(
+      find.byKey(Key('complete-reminder-task-${reminder.id}')),
+    );
+    expect(complete.onPressed, isNotNull);
+    expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+  });
+
+  testWidgets('持久化完成失败会恢复提醒操作并显示真实错误', (tester) async {
+    final reminder = PetReminder(
+      id: 'persisted-failure-reminder',
+      petId: 'pet-cat',
+      title: '持久化失败任务',
+      dueAt: _fixedNow,
+    );
+    await _pumpReminders(
+      tester,
+      InMemoryReminderRepository([reminder]),
+      extraOverrides: [
+        careLoopProvider.overrideWith(_ThrowingPersistedCareLoopNotifier.new),
+      ],
+    );
+
+    final button = find.byKey(Key('complete-reminder-task-${reminder.id}'));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('无法完成对应照护任务，请在“今日照护”中查看状态'), findsOneWidget);
+    expect(find.text('已完成关联照护任务'), findsNothing);
+    expect(tester.widget<IconButton>(button).onPressed, isNotNull);
   });
 
   testWidgets('输入标题后保存成功并显示在提醒列表', (tester) async {

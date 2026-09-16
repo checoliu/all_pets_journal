@@ -1,10 +1,13 @@
 import 'package:all_pets_journal/app/app.dart';
 import 'package:all_pets_journal/data/mock/mock_data.dart';
 import 'package:all_pets_journal/data/mock/mock_providers.dart';
+import 'package:all_pets_journal/features/records/data/in_memory_record_repository.dart';
 import 'package:all_pets_journal/features/records/providers/record_providers.dart';
 import 'package:all_pets_journal/features/records/services/weight_unit_resolver.dart';
+import 'package:all_pets_journal/features/settings/data/in_memory_user_preference_repository.dart';
 import 'package:all_pets_journal/models/pet.dart';
 import 'package:all_pets_journal/models/pet_record.dart';
+import 'package:all_pets_journal/models/user_preferences.dart';
 import 'package:all_pets_journal/models/weight_unit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,6 +174,63 @@ void main() {
       container.read(weightUnitPreferenceProvider),
       WeightUnitPreference.g,
     );
+  });
+
+  test('按宠物自动kg和g偏好会持久记录且不改写历史体重记录', () async {
+    final recordRepository = InMemoryRecordRepository();
+    final preferenceRepository = InMemoryUserPreferenceRepository(
+      initial: UserPreferences.defaults().copyWith(currentPetId: 'pet-cat'),
+    );
+    final container = ProviderContainer(
+      overrides: seededPersistenceOverrides(
+        preferenceRepository: preferenceRepository,
+        recordRepository: recordRepository,
+      ),
+    );
+    addTearDown(container.dispose);
+
+    final created = await container
+        .read(recordListProvider.notifier)
+        .create(
+          operationId: 'historical-weight',
+          petId: 'pet-cat',
+          type: PetRecordType.weight,
+          title: '历史体重',
+          content: '保持原始单位',
+          occurredAt: DateTime(2026, 7, 1),
+          weightValue: 4.8,
+          weightUnit: WeightUnit.kg,
+        );
+    expect(created, isNotNull);
+
+    for (final preference in [
+      WeightUnitPreference.byPet,
+      WeightUnitPreference.kg,
+      WeightUnitPreference.g,
+    ]) {
+      await container
+          .read(userPreferenceControllerProvider.notifier)
+          .selectWeightUnit(preference);
+      expect(
+        (await preferenceRepository.getPreferences()).weightUnitPreference,
+        preference,
+      );
+    }
+
+    final record = container.read(recordListProvider).single;
+    expect(record.weightValue, 4.8);
+    expect(record.weightUnit, WeightUnit.kg);
+    expect(record.valueLabel, '4.8 kg');
+  });
+
+  testWidgets('App内提醒设置是不可操作的信息行', (tester) async {
+    final container = createSeededPersistenceContainer();
+    await _pump(tester, container);
+
+    expect(find.text('App 内提醒'), findsOneWidget);
+    expect(find.text('暂未开放'), findsOneWidget);
+    expect(find.text('系统通知尚未开放，当前仅展示提醒列表'), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
   });
 
   test('切换全局单位不会修改已有记录的原始值和单位', () async {

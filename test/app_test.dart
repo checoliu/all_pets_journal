@@ -470,6 +470,10 @@ void main() {
     await tester.tap(helpEntry);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('help-feedback-page')), findsOneWidget);
+    expect(find.textContaining('首页、日历、小万、我的'), findsOneWidget);
+    expect(find.textContaining('当前不会上传宠物资料、记录或媒体'), findsOneWidget);
+    expect(find.textContaining('只在 App 内展示提醒'), findsOneWidget);
+    expect(find.textContaining('不会连接后端'), findsOneWidget);
 
     final submitButton = find.byKey(const Key('submit-feedback-button'));
     await tester.ensureVisible(submitButton);
@@ -485,10 +489,59 @@ void main() {
     await tester.tap(submitButton);
     await tester.pump();
     expect(find.text('已检查本地反馈内容，未发送'), findsOneWidget);
+    expect(find.textContaining('已提交'), findsNothing);
+    expect(find.textContaining('已发送'), findsNothing);
+
+    final feedbackFields = tester.widgetList<TextFormField>(
+      find.byType(TextFormField),
+    );
+    expect(feedbackFields, hasLength(1));
+    expect(find.text('反馈内容 *'), findsOneWidget);
+    expect(find.textContaining('手机号'), findsNothing);
+    expect(find.textContaining('邮箱'), findsNothing);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('profile-page')), findsOneWidget);
+  });
+
+  testWidgets('隐私关于为信息行且取消清除数据保持当前页面', (tester) async {
+    await _pumpApp(tester, initialLocation: '/profile');
+
+    for (final key in [
+      const Key('privacy-info-row'),
+      const Key('about-info-row'),
+    ]) {
+      final tile = tester.widget<ListTile>(find.byKey(key));
+      expect(tile.onTap, isNull);
+      expect(tile.trailing, isNull);
+    }
+
+    final expectedRows = [
+      'App 内提醒',
+      '默认重量单位',
+      '帮助与反馈',
+      '隐私政策与用户协议',
+      '关于万宠日记',
+      '小万与内容边界',
+      '清除本地数据',
+    ];
+    for (final text in expectedRows) {
+      expect(find.text(text), findsOneWidget);
+    }
+
+    final clearButton = find.byKey(const Key('clear-local-data-button'));
+    await tester.ensureVisible(clearButton);
+    await tester.tap(clearButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('destructive-confirm-cancel')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('profile-page')), findsOneWidget);
+    expect(find.byKey(const Key('first-launch-page')), findsNothing);
+    for (final text in expectedRows) {
+      expect(find.text(text), findsOneWidget);
+    }
   });
 
   testWidgets('320px 窄屏下四个主页面无明显溢出', (tester) async {

@@ -631,7 +631,7 @@ void main() {
     expect(find.text('已完成关联照护任务'), findsOneWidget);
   });
 
-  testWidgets('完成提醒标题显示删除线和弱化状态', (tester) async {
+  testWidgets('重复提醒完成后下一 occurrence 保持可操作', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/reminders');
     final complete = find.byKey(
@@ -639,14 +639,19 @@ void main() {
     );
     await tester.tap(complete);
     await tester.pumpAndSettle();
-    final style = tester.widget<AnimatedDefaultTextStyle>(
-      find.byKey(const Key('reminder-title-style-reminder-cat-1')),
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(
+              const Key('complete-reminder-task-reminder-cat-1'),
+            ),
+          )
+          .onPressed,
+      isNotNull,
     );
-
-    expect(style.style.decoration, TextDecoration.lineThrough);
   });
 
-  testWidgets('提醒关联照护任务完成计数立即更新', (tester) async {
+  testWidgets('重复提醒完成后不计为已终止的提醒', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/reminders');
     expect(find.text('提醒 2'), findsOneWidget);
@@ -658,10 +663,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('提醒 2'), findsOneWidget);
-    expect(find.text('关联任务已完成 1'), findsOneWidget);
+    expect(find.text('关联任务已完成 0'), findsOneWidget);
   });
 
-  testWidgets('已完成的提醒照护事实不允许直接撤销', (tester) async {
+  testWidgets('重复提醒的已完成 occurrence 不允许撤销', (tester) async {
     final container = _container();
     await _pump(tester, container, initialLocation: '/reminders');
     final initialTask = container
@@ -678,18 +683,16 @@ void main() {
         .read(careLoopProvider.notifier)
         .completeTaskPersisted(taskId: initialTask.id);
     await tester.pumpAndSettle();
-    final style = tester.widget<AnimatedDefaultTextStyle>(
-      find.byKey(const Key('reminder-title-style-reminder-cat-1')),
-    );
-
-    expect(style.style.decoration, TextDecoration.lineThrough);
     expect(duplicateResult.outcome, CareActionOutcome.alreadyResolved);
     expect(
       container.read(careLoopProvider).completions,
       hasLength(completionCount),
     );
-    expect(complete, findsNothing);
-    expect(find.byTooltip('关联照护任务已完成，完成事实不可撤销'), findsOneWidget);
+    expect(complete, findsOneWidget);
+    expect(
+      tester.widget<IconButton>(complete).onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('提醒完成事实只写入 CareTask 与 CareCompletion', (tester) async {
