@@ -17,6 +17,10 @@ import '../../models/pet_reminder.dart';
 import '../pets/widgets/persisted_pet_avatar.dart';
 import '../records/widgets/record_media_strip.dart';
 
+final calendarClockProvider = Provider<DateTime Function()>((ref) {
+  return () => DateTime.now().toLocal();
+});
+
 class CalendarPage extends ConsumerStatefulWidget {
   const CalendarPage({super.key});
 
@@ -31,7 +35,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now().toLocal();
+    final now = ref.read(calendarClockProvider)();
     _visibleMonth = DateTime(now.year, now.month);
     _selectedDate = DateTime(now.year, now.month, now.day);
   }
@@ -249,7 +253,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   const SizedBox(height: AppSpacing.xs),
                   TextButton.icon(
                     onPressed: () {
-                      final now = DateTime.now().toLocal();
+                      final now = ref.read(calendarClockProvider)();
                       setState(() {
                         _visibleMonth = DateTime(now.year, now.month);
                         _selectedDate = DateTime(now.year, now.month, now.day);

@@ -57,10 +57,14 @@ class AppShell extends StatelessWidget {
                   ),
                   NavigationDestination(
                     key: Key('nav-ai'),
-                    icon: AiSparklesIcon(key: Key('nav-ai-icon')),
-                    selectedIcon: AiSparklesIcon(
-                      key: Key('nav-ai-selected-icon'),
-                      filled: true,
+                    icon: ExcludeSemantics(
+                      child: AiSparklesIcon(key: Key('nav-ai-icon')),
+                    ),
+                    selectedIcon: ExcludeSemantics(
+                      child: AiSparklesIcon(
+                        key: Key('nav-ai-selected-icon'),
+                        filled: true,
+                      ),
                     ),
                     label: '小万',
                   ),
