@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import 'app_labeled_field.dart';
 
 class AppChoiceOption<T> {
   const AppChoiceOption({
@@ -161,32 +162,35 @@ class AppChoiceField<T> extends StatelessWidget {
       (option) => option.value == value,
       orElse: () => options.first,
     );
-    return Semantics(
-      button: true,
-      label: '$label，当前选择${selected.label}',
-      child: InkWell(
-        borderRadius: AppRadius.medium,
-        onTap: enabled
-            ? () async {
-                final result = await AppChoiceSheet.show<T>(
-                  context: context,
-                  title: sheetTitle ?? '选择$label',
-                  options: options,
-                  selectedValue: value,
-                );
-                if (result != null && context.mounted) {
-                  onChanged(result);
+    return AppLabeledField(
+      label: label,
+      announceLabel: false,
+      child: Semantics(
+        button: true,
+        label: '$label，当前选择${selected.label}',
+        child: InkWell(
+          borderRadius: AppRadius.medium,
+          onTap: enabled
+              ? () async {
+                  final result = await AppChoiceSheet.show<T>(
+                    context: context,
+                    title: sheetTitle ?? '选择$label',
+                    options: options,
+                    selectedValue: value,
+                  );
+                  if (result != null && context.mounted) {
+                    onChanged(result);
+                  }
                 }
-              }
-            : null,
-        child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: label,
-            helperText: helperText,
-            enabled: enabled,
-            suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+              : null,
+          child: InputDecorator(
+            decoration: InputDecoration(
+              helperText: helperText,
+              enabled: enabled,
+              suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+            ),
+            child: Text(selected.label),
           ),
-          child: Text(selected.label),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import 'app_labeled_field.dart';
 
 Future<bool> showAppDestructiveConfirmation({
   required BuildContext context,
@@ -147,16 +148,16 @@ class _DestructiveConfirmationDialogState
                                   ?.copyWith(color: AppColors.danger),
                             ),
                             const SizedBox(height: AppSpacing.xs),
-                            TextField(
-                              key: const Key('destructive-confirm-field'),
-                              controller: _controller,
-                              focusNode: _focusNode,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              textInputAction: TextInputAction.done,
-                              onChanged: (_) => setState(() {}),
-                              decoration: const InputDecoration(
-                                labelText: '确认短句',
+                            AppLabeledField(
+                              label: '确认短句',
+                              child: TextField(
+                                key: const Key('destructive-confirm-field'),
+                                controller: _controller,
+                                focusNode: _focusNode,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                textInputAction: TextInputAction.done,
+                                onChanged: (_) => setState(() {}),
                               ),
                             ),
                           ],

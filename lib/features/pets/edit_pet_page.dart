@@ -8,6 +8,7 @@ import '../../core/persistence/persistence_providers.dart'
     show petAvatarBytesProvider;
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_labeled_field.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_destructive_confirmation.dart';
 import '../../core/widgets/app_feedback.dart';
@@ -365,39 +366,45 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
                 }),
               ),
               const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                key: const Key('edit-pet-name-field'),
-                controller: _nameController,
-                enabled: !_isSubmitting,
-                maxLength: 30,
-                decoration: const InputDecoration(labelText: '名称 *'),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty ? '请填写宠物名称' : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                key: const Key('edit-pet-species-field'),
-                initialValue: _originalPet.species.label,
-                readOnly: true,
-                decoration: const InputDecoration(
-                  labelText: '宠物大类',
-                  helperText: '物种大类关系到白名单和照护规则，本页不直接变更。',
+              AppLabeledField(
+                label: '名称 *',
+                child: TextFormField(
+                  key: const Key('edit-pet-name-field'),
+                  controller: _nameController,
+                  enabled: !_isSubmitting,
+                  maxLength: 30,
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty ? '请填写宠物名称' : null,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                key: const Key('edit-pet-breed-field'),
-                controller: _breedController,
-                readOnly: true,
-                enabled: !_isSubmitting,
-                onTap: _selectBreed,
-                decoration: InputDecoration(
-                  labelText: '${_originalPet.species.breedFieldLabel} *',
-                  suffixIcon: const Icon(Icons.chevron_right_rounded),
+              AppLabeledField(
+                label: '宠物大类',
+                child: TextFormField(
+                  key: const Key('edit-pet-species-field'),
+                  initialValue: _originalPet.species.label,
+                  readOnly: true,
+                  decoration: const InputDecoration(
+                    helperText: '物种大类关系到白名单和照护规则，本页不直接变更。',
+                  ),
                 ),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? '请选择${_originalPet.species.breedFieldLabel}'
-                    : null,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppLabeledField(
+                label: '${_originalPet.species.breedFieldLabel} *',
+                child: TextFormField(
+                  key: const Key('edit-pet-breed-field'),
+                  controller: _breedController,
+                  readOnly: true,
+                  enabled: !_isSubmitting,
+                  onTap: _selectBreed,
+                  decoration: InputDecoration(
+                    suffixIcon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? '请选择${_originalPet.species.breedFieldLabel}'
+                      : null,
+                ),
               ),
               if (_breedIsCustom) ...[
                 const SizedBox(height: AppSpacing.xs),
@@ -445,14 +452,14 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
                     : () => setState(() => _arrivalDate = null),
               ),
               const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                key: const Key('edit-pet-metric-field'),
-                controller: _metricController,
-                enabled: !_isSubmitting,
-                decoration: InputDecoration(
-                  labelText: _originalPet.species == PetSpecies.aquatic
-                      ? '当前管理信息'
-                      : '当前体重',
+              AppLabeledField(
+                label: _originalPet.species == PetSpecies.aquatic
+                    ? '当前管理信息'
+                    : '当前体重',
+                child: TextFormField(
+                  key: const Key('edit-pet-metric-field'),
+                  controller: _metricController,
+                  enabled: !_isSubmitting,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -502,20 +509,24 @@ class _EditPetFormState extends ConsumerState<_EditPetForm> {
                     },
                   )
                 else
-                  TextFormField(
-                    key: Key('edit-pet-detail-${entry.key}'),
-                    controller: entry.value,
-                    enabled: !_isSubmitting,
-                    decoration: InputDecoration(labelText: entry.key),
+                  AppLabeledField(
+                    label: entry.key,
+                    child: TextFormField(
+                      key: Key('edit-pet-detail-${entry.key}'),
+                      controller: entry.value,
+                      enabled: !_isSubmitting,
+                    ),
                   ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              TextFormField(
-                key: const Key('edit-pet-notes-field'),
-                controller: _notesController,
-                enabled: !_isSubmitting,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: '备注'),
+              AppLabeledField(
+                label: '备注（选填）',
+                child: TextFormField(
+                  key: const Key('edit-pet-notes-field'),
+                  controller: _notesController,
+                  enabled: !_isSubmitting,
+                  maxLines: 3,
+                ),
               ),
               if (_submitError != null) ...[
                 const SizedBox(height: AppSpacing.sm),

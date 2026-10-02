@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_choice.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_labeled_field.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../data/mock/mock_providers.dart';
 import '../../../models/care_task.dart';
@@ -278,16 +279,29 @@ class _CareCompletionDialogState extends State<_CareCompletionDialog> {
             const SizedBox(height: AppSpacing.xs),
             const Text('执行人：我'),
             const SizedBox(height: AppSpacing.md),
-            TextField(
-              key: const Key('care-completion-note'),
-              controller: _noteController,
-              focusNode: _noteFocusNode,
-              enabled: !_isSubmitting,
-              maxLength: 120,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: '备注（选填）',
-                hintText: '例如：状态正常',
+            AppLabeledField(
+              label: '备注（选填）',
+              labelKey: const Key('care-completion-note-label'),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 68),
+                child: TextField(
+                  key: const Key('care-completion-note'),
+                  controller: _noteController,
+                  focusNode: _noteFocusNode,
+                  enabled: !_isSubmitting,
+                  maxLength: 120,
+                  minLines: 1,
+                  maxLines: 2,
+                  textAlignVertical: TextAlignVertical.top,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  decoration: const InputDecoration(
+                    hintText: '例如：状态正常',
+                    isDense: true,
+                    contentPadding: EdgeInsets.fromLTRB(12, 10, 12, 8),
+                    hintStyle: TextStyle(fontSize: 13),
+                    counterStyle: TextStyle(fontSize: 10, height: 1),
+                  ),
+                ),
               ),
             ),
             if (_errorMessage != null)
@@ -398,15 +412,18 @@ class _CareOverrideDialogState extends State<_CareOverrideDialog> {
                 ).textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
               ),
               const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                key: const Key('care-override-reason'),
-                controller: _reasonController,
-                focusNode: _reasonFocusNode,
-                enabled: !_isSubmitting,
-                maxLength: 120,
-                decoration: const InputDecoration(labelText: '继续原因（必填）'),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty ? '请填写继续操作的原因' : null,
+              AppLabeledField(
+                label: '继续原因（必填）',
+                child: TextFormField(
+                  key: const Key('care-override-reason'),
+                  controller: _reasonController,
+                  focusNode: _reasonFocusNode,
+                  enabled: !_isSubmitting,
+                  maxLength: 120,
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? '请填写继续操作的原因'
+                      : null,
+                ),
               ),
               if (_errorMessage != null)
                 Text(
@@ -500,19 +517,19 @@ class _CareSkipDialogState extends State<_CareSkipDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              key: const Key('care-skip-reason'),
-              controller: _reasonController,
-              focusNode: _reasonFocusNode,
-              enabled: !_isSubmitting,
-              maxLength: 120,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: '跳过原因（必填）',
-                hintText: '例如：今日不适用或计划调整',
+            AppLabeledField(
+              label: '跳过原因（必填）',
+              child: TextFormField(
+                key: const Key('care-skip-reason'),
+                controller: _reasonController,
+                focusNode: _reasonFocusNode,
+                enabled: !_isSubmitting,
+                maxLength: 120,
+                maxLines: 2,
+                decoration: const InputDecoration(hintText: '例如：今日不适用或计划调整'),
+                validator: (value) =>
+                    value == null || value.trim().isEmpty ? '请选择或填写跳过原因' : null,
               ),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty ? '请选择或填写跳过原因' : null,
             ),
             if (_errorMessage != null)
               Text(
@@ -657,9 +674,7 @@ class _CareTaskTile extends StatelessWidget {
                 Text(
                   task.title,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    decoration: isCompleted
-                        ? TextDecoration.lineThrough
-                        : TextDecoration.none,
+                    color: isCompleted ? AppColors.inkMuted : null,
                   ),
                 ),
                 const SizedBox(height: 2),

@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_labeled_field.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/responsive_page.dart';
@@ -144,34 +145,35 @@ class _HelpFeedbackPageState extends State<HelpFeedbackPage> {
                       }),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      key: const Key('feedback-content-field'),
-                      controller: _feedbackController,
-                      minLines: 4,
-                      maxLines: 7,
-                      maxLength: 120,
-                      onChanged: (_) => _resetSubmissionLock(),
-                      buildCounter:
-                          (
-                            context, {
-                            required int currentLength,
-                            required bool isFocused,
-                            required int? maxLength,
-                          }) => Semantics(
-                            label: '还可以输入 ${maxLength! - currentLength} 个字',
-                            child: ExcludeSemantics(
-                              child: Text('$currentLength/$maxLength'),
+                    AppLabeledField(
+                      label: '反馈内容 *',
+                      child: TextFormField(
+                        key: const Key('feedback-content-field'),
+                        controller: _feedbackController,
+                        minLines: 4,
+                        maxLines: 7,
+                        maxLength: 120,
+                        onChanged: (_) => _resetSubmissionLock(),
+                        buildCounter:
+                            (
+                              context, {
+                              required int currentLength,
+                              required bool isFocused,
+                              required int? maxLength,
+                            }) => Semantics(
+                              label: '还可以输入 ${maxLength! - currentLength} 个字',
+                              child: ExcludeSemantics(
+                                child: Text('$currentLength/$maxLength'),
+                              ),
                             ),
-                          ),
-                      decoration: const InputDecoration(
-                        labelText: '反馈内容 *',
-                        hintText: '请描述遇到的问题或你的建议',
-                        alignLabelWithHint: true,
+                        decoration: const InputDecoration(
+                          hintText: '请描述遇到的问题或你的建议',
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? '请填写反馈内容'
+                            : null,
                       ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? '请填写反馈内容'
-                          : null,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     const Row(

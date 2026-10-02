@@ -360,13 +360,13 @@ void main() {
       await tester.tap(find.byTooltip('上个月'));
       await tester.pumpAndSettle();
     }
-    await tester.tap(
-      find.byKey(
-        Key(
-          'calendar-day-${occurredAt.year}-${occurredAt.month}-${occurredAt.day}',
-        ),
+    final recordedDay = find.byKey(
+      Key(
+        'calendar-day-${occurredAt.year}-${occurredAt.month}-${occurredAt.day}',
       ),
     );
+    await tester.ensureVisible(recordedDay);
+    await tester.tap(recordedDay);
     await tester.pumpAndSettle();
     expect(find.text('完成修剪'), findsOneWidget);
     expect(find.text('剪指甲'), findsOneWidget);

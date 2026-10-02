@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_labeled_field.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../data/mock/pet_breed_options.dart';
 import '../../models/pet.dart';
@@ -175,28 +176,30 @@ class _PetBreedSelectorPageState extends State<PetBreedSelectorPage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(right: AppSpacing.xs),
-                    child: TextField(
-                      key: const Key('breed-search-field'),
-                      controller: _searchController,
-                      focusNode: _searchFocusNode,
-                      textInputAction: TextInputAction.search,
-                      onChanged: _onQueryChanged,
-                      decoration: InputDecoration(
-                        labelText: '搜索${_species.breedFieldLabel}',
-                        hintText: '中文、简称、拼音、首字母或英文',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                key: const Key('clear-breed-search'),
-                                tooltip: '清除搜索',
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _onQueryChanged('');
-                                  _searchFocusNode.requestFocus();
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
+                    child: AppLabeledField(
+                      label: '搜索${_species.breedFieldLabel}',
+                      child: TextField(
+                        key: const Key('breed-search-field'),
+                        controller: _searchController,
+                        focusNode: _searchFocusNode,
+                        textInputAction: TextInputAction.search,
+                        onChanged: _onQueryChanged,
+                        decoration: InputDecoration(
+                          hintText: '中文、简称、拼音、首字母或英文',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _query.isEmpty
+                              ? null
+                              : IconButton(
+                                  key: const Key('clear-breed-search'),
+                                  tooltip: '清除搜索',
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _onQueryChanged('');
+                                    _searchFocusNode.requestFocus();
+                                  },
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
+                        ),
                       ),
                     ),
                   ),
@@ -558,22 +561,22 @@ class _PetBreedSelectorPageState extends State<PetBreedSelectorPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextFormField(
-                    key: const Key('custom-breed-field'),
-                    initialValue: customValue,
-                    autofocus: true,
-                    maxLength: 40,
-                    textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
-                      labelText: '自定义名称',
-                      hintText: '只保存到当前宠物资料',
+                  AppLabeledField(
+                    label: '自定义名称',
+                    child: TextFormField(
+                      key: const Key('custom-breed-field'),
+                      initialValue: customValue,
+                      autofocus: true,
+                      maxLength: 40,
+                      textInputAction: TextInputAction.done,
+                      decoration: const InputDecoration(hintText: '只保存到当前宠物资料'),
+                      validator: validateCustomBreedName,
+                      onChanged: (value) => customValue = value,
+                      onFieldSubmitted: (value) {
+                        customValue = value;
+                        submit();
+                      },
                     ),
-                    validator: validateCustomBreedName,
-                    onChanged: (value) => customValue = value,
-                    onFieldSubmitted: (value) {
-                      customValue = value;
-                      submit();
-                    },
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(

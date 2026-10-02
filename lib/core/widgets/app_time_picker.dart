@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
+import 'app_labeled_field.dart';
 
 Future<TimeOfDay?> showAppTimePicker({
   required BuildContext context,
@@ -145,25 +146,27 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 160),
                   child: _manualMode
-                      ? TextField(
-                          key: const Key('app-time-manual-field'),
-                          controller: _manualController,
-                          focusNode: _manualFocusNode,
-                          keyboardType: TextInputType.datetime,
-                          textInputAction: TextInputAction.done,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9:]'),
+                      ? AppLabeledField(
+                          label: '24 小时制时间',
+                          child: TextField(
+                            key: const Key('app-time-manual-field'),
+                            controller: _manualController,
+                            focusNode: _manualFocusNode,
+                            keyboardType: TextInputType.datetime,
+                            textInputAction: TextInputAction.done,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(r'[0-9:]'),
+                              ),
+                              LengthLimitingTextInputFormatter(5),
+                            ],
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                            onSubmitted: (_) => _confirm(),
+                            decoration: InputDecoration(
+                              hintText: '08:30',
+                              errorText: _manualError,
                             ),
-                            LengthLimitingTextInputFormatter(5),
-                          ],
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                          onSubmitted: (_) => _confirm(),
-                          decoration: InputDecoration(
-                            labelText: '24 小时制时间',
-                            hintText: '08:30',
-                            errorText: _manualError,
                           ),
                         )
                       : SizedBox(
@@ -173,9 +176,19 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
                             alignment: Alignment.center,
                             children: [
                               DecoratedBox(
-                                decoration: const BoxDecoration(
-                                  color: AppColors.cream,
-                                  borderRadius: AppRadius.medium,
+                                key: const Key(
+                                  'app-time-picker-selection-band',
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.cream.withValues(
+                                    alpha: 0.78,
+                                  ),
+                                  border: Border.all(
+                                    color: AppColors.orange.withValues(
+                                      alpha: 0.14,
+                                    ),
+                                  ),
+                                  borderRadius: AppRadius.large,
                                 ),
                                 child: const SizedBox(height: 44, width: 214),
                               ),
@@ -184,6 +197,12 @@ class _AppTimePickerSheetState extends State<_AppTimePickerSheet> {
                                 use24hFormat: true,
                                 minuteInterval: 1,
                                 initialDateTime: _wheelValue,
+                                selectionOverlayBuilder:
+                                    (
+                                      context, {
+                                      required selectedIndex,
+                                      required columnCount,
+                                    }) => null,
                                 onDateTimeChanged: (value) {
                                   _wheelValue = value;
                                   _manualController.text = _formatted(value);

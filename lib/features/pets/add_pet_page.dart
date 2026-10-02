@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_labeled_field.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_tag.dart';
 import '../../core/widgets/page_header.dart';
@@ -277,37 +278,39 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
                   children: [
                     Text('基础资料', style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      key: const Key('pet-name-field'),
-                      controller: _nameController,
-                      decoration: const InputDecoration(
-                        labelText: '名字 *',
-                        hintText: '怎么称呼它？',
+                    AppLabeledField(
+                      label: '名字 *',
+                      child: TextFormField(
+                        key: const Key('pet-name-field'),
+                        controller: _nameController,
+                        decoration: const InputDecoration(hintText: '怎么称呼它？'),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? '请填写宠物名字'
+                            : null,
+                        enabled: !_isSubmitting,
+                        maxLength: 30,
                       ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? '请填写宠物名字'
-                          : null,
-                      enabled: !_isSubmitting,
-                      maxLength: 30,
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      key: const Key('pet-breed-field'),
-                      controller: _breedController,
-                      readOnly: true,
-                      showCursor: false,
-                      onTap: _selectBreed,
-                      enabled: !_isSubmitting,
-                      decoration: InputDecoration(
-                        labelText: '${_species.breedFieldLabel} *',
-                        hintText: '点击选择，也可以填写自定义内容',
-                        suffixIcon: const Icon(Icons.chevron_right_rounded),
+                    AppLabeledField(
+                      label: '${_species.breedFieldLabel} *',
+                      child: TextFormField(
+                        key: const Key('pet-breed-field'),
+                        controller: _breedController,
+                        readOnly: true,
+                        showCursor: false,
+                        onTap: _selectBreed,
+                        enabled: !_isSubmitting,
+                        decoration: InputDecoration(
+                          hintText: '点击选择，也可以填写自定义内容',
+                          suffixIcon: const Icon(Icons.chevron_right_rounded),
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? '请选择或填写${_species.breedFieldLabel}'
+                            : null,
                       ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? '请选择或填写${_species.breedFieldLabel}'
-                          : null,
                     ),
                     if (_breedIsCustom) ...[
                       const SizedBox(height: AppSpacing.xs),
@@ -361,17 +364,17 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
                           : () => setState(() => _arrivalDate = null),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      key: const Key('pet-metric-field'),
-                      controller: _metricController,
-                      enabled: !_isSubmitting,
-                      decoration: InputDecoration(
-                        labelText: _species == PetSpecies.aquatic
-                            ? '管理信息'
-                            : '当前体重',
-                        hintText: _species == PetSpecies.aquatic
-                            ? '例如：60 L，25℃'
-                            : '例如：4.8 kg',
+                    AppLabeledField(
+                      label: _species == PetSpecies.aquatic ? '管理信息' : '当前体重',
+                      child: TextFormField(
+                        key: const Key('pet-metric-field'),
+                        controller: _metricController,
+                        enabled: !_isSubmitting,
+                        decoration: InputDecoration(
+                          hintText: _species == PetSpecies.aquatic
+                              ? '例如：60 L，25℃'
+                              : '例如：4.8 kg',
+                        ),
                       ),
                     ),
                   ],
@@ -450,22 +453,26 @@ class _AddPetPageState extends ConsumerState<AddPetPage> {
                               setState(() => _detailValues[label] = value),
                         )
                       else
-                        TextFormField(
-                          key: Key('pet-detail-field-$label'),
-                          enabled: !_isSubmitting,
-                          decoration: InputDecoration(labelText: label),
-                          onChanged: (value) => _detailValues[label] = value,
+                        AppLabeledField(
+                          label: label,
+                          child: TextFormField(
+                            key: Key('pet-detail-field-$label'),
+                            enabled: !_isSubmitting,
+                            onChanged: (value) => _detailValues[label] = value,
+                          ),
                         ),
                       const SizedBox(height: AppSpacing.md),
                     ],
-                    TextField(
-                      key: const Key('pet-notes-field'),
-                      controller: _notesController,
-                      enabled: !_isSubmitting,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: '备注',
-                        hintText: '记录性格、习惯或需要特别关注的事情',
+                    AppLabeledField(
+                      label: '备注（选填）',
+                      child: TextField(
+                        key: const Key('pet-notes-field'),
+                        controller: _notesController,
+                        enabled: !_isSubmitting,
+                        maxLines: 3,
+                        decoration: const InputDecoration(
+                          hintText: '记录性格、习惯或需要特别关注的事情',
+                        ),
                       ),
                     ),
                   ],

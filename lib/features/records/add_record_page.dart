@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_labeled_field.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_feedback.dart';
 import '../../core/widgets/app_scaled_icon.dart';
@@ -356,30 +357,32 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                     ? Padding(
                         key: const Key('custom-record-type-container'),
                         padding: const EdgeInsets.only(top: AppSpacing.md),
-                        child: TextFormField(
-                          key: const Key('custom-record-type-field'),
-                          controller: _customTypeController,
-                          focusNode: _customTypeFocusNode,
-                          enabled: !_isSubmitting,
-                          maxLength: 20,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: '自定义类型名称 *',
-                            hintText: '例如：剪指甲、洗澡、换水、梳毛',
-                          ),
-                          validator: (value) {
-                            if (_selectedType != '自定义') {
+                        child: AppLabeledField(
+                          label: '自定义类型名称 *',
+                          child: TextFormField(
+                            key: const Key('custom-record-type-field'),
+                            controller: _customTypeController,
+                            focusNode: _customTypeFocusNode,
+                            enabled: !_isSubmitting,
+                            maxLength: 20,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              hintText: '例如：剪指甲、洗澡、换水、梳毛',
+                            ),
+                            validator: (value) {
+                              if (_selectedType != '自定义') {
+                                return null;
+                              }
+                              final name = value?.trim() ?? '';
+                              if (name.isEmpty) {
+                                return '请填写自定义类型名称';
+                              }
+                              if (name.length > 20) {
+                                return '自定义类型名称不能超过 20 个字符';
+                              }
                               return null;
-                            }
-                            final name = value?.trim() ?? '';
-                            if (name.isEmpty) {
-                              return '请填写自定义类型名称';
-                            }
-                            if (name.length > 20) {
-                              return '自定义类型名称不能超过 20 个字符';
-                            }
-                            return null;
-                          },
+                            },
+                          ),
                         ),
                       )
                     : const SizedBox.shrink(),
@@ -394,31 +397,33 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            TextFormField(
-                              key: const Key('weight-value-field'),
-                              controller: _weightValueController,
-                              enabled: !_isSubmitting,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: const InputDecoration(
-                                labelText: '重量数值 *',
-                                hintText: '请输入称重结果',
-                              ),
-                              validator: (value) {
-                                if (recordTypeFromLabel(_selectedType) !=
-                                    PetRecordType.weight) {
+                            AppLabeledField(
+                              label: '重量数值 *',
+                              child: TextFormField(
+                                key: const Key('weight-value-field'),
+                                controller: _weightValueController,
+                                enabled: !_isSubmitting,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  hintText: '请输入称重结果',
+                                ),
+                                validator: (value) {
+                                  if (recordTypeFromLabel(_selectedType) !=
+                                      PetRecordType.weight) {
+                                    return null;
+                                  }
+                                  final weight = double.tryParse(
+                                    (value ?? '').trim().replaceAll(',', '.'),
+                                  );
+                                  if (weight == null || weight <= 0) {
+                                    return '请输入有效的重量数值';
+                                  }
                                   return null;
-                                }
-                                final weight = double.tryParse(
-                                  (value ?? '').trim().replaceAll(',', '.'),
-                                );
-                                if (weight == null || weight <= 0) {
-                                  return '请输入有效的重量数值';
-                                }
-                                return null;
-                              },
+                                },
+                              ),
                             ),
                             const SizedBox(height: AppSpacing.md),
                             AppSegmentedChoice<WeightUnit?>(
@@ -465,26 +470,27 @@ class _AddRecordPageState extends ConsumerState<AddRecordPage> {
                     : const SizedBox.shrink(),
               ),
               const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                key: const Key('record-title-field'),
-                controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: '标题 *',
-                  hintText: '简短写下发生了什么',
+              AppLabeledField(
+                label: '标题 *',
+                child: TextFormField(
+                  key: const Key('record-title-field'),
+                  controller: _titleController,
+                  decoration: const InputDecoration(hintText: '简短写下发生了什么'),
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty ? '请填写记录标题' : null,
                 ),
-                validator: (value) =>
-                    value == null || value.trim().isEmpty ? '请填写记录标题' : null,
               ),
               const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                key: const Key('record-content-field'),
-                controller: _contentController,
-                minLines: 4,
-                maxLines: 8,
-                decoration: const InputDecoration(
-                  labelText: '详细内容',
-                  hintText: '可以记录数量、状态、环境和你的观察',
-                  alignLabelWithHint: true,
+              AppLabeledField(
+                label: '详细内容（选填）',
+                child: TextFormField(
+                  key: const Key('record-content-field'),
+                  controller: _contentController,
+                  minLines: 4,
+                  maxLines: 8,
+                  decoration: const InputDecoration(
+                    hintText: '可以记录数量、状态、环境和你的观察',
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),

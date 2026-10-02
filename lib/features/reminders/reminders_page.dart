@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_labeled_field.dart';
 import '../../core/widgets/app_scaled_icon.dart';
 import '../../core/widgets/app_choice.dart';
 import '../../core/widgets/app_feedback.dart';
@@ -456,32 +457,32 @@ class _NewReminderDialogState extends State<_NewReminderDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextFormField(
-                key: Key(
-                  widget.isEditing
-                      ? 'edit-reminder-title-field'
-                      : 'new-reminder-title-field',
+              AppLabeledField(
+                label: '提醒名称',
+                child: TextFormField(
+                  key: Key(
+                    widget.isEditing
+                        ? 'edit-reminder-title-field'
+                        : 'new-reminder-title-field',
+                  ),
+                  controller: _titleController,
+                  focusNode: _titleFocusNode,
+                  autofocus: true,
+                  maxLength: 60,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: const InputDecoration(hintText: '例如：检查饮水'),
+                  validator: (value) {
+                    final title = value?.trim() ?? '';
+                    if (title.isEmpty) {
+                      return '请输入提醒名称';
+                    }
+                    if (title.length > 60) {
+                      return '提醒名称不能超过 60 个字符';
+                    }
+                    return null;
+                  },
                 ),
-                controller: _titleController,
-                focusNode: _titleFocusNode,
-                autofocus: true,
-                maxLength: 60,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: '提醒名称',
-                  hintText: '例如：检查饮水',
-                ),
-                validator: (value) {
-                  final title = value?.trim() ?? '';
-                  if (title.isEmpty) {
-                    return '请输入提醒名称';
-                  }
-                  if (title.length > 60) {
-                    return '提醒名称不能超过 60 个字符';
-                  }
-                  return null;
-                },
               ),
               const SizedBox(height: AppSpacing.sm),
               AppCard(

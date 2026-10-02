@@ -85,110 +85,150 @@ class HomePage extends ConsumerWidget {
   }
 
   void _showPetSwitcher(BuildContext context, WidgetRef ref) {
-    final pets = ref.read(petsProvider).value ?? const <Pet>[];
-    final currentId = ref.read(currentPetIdProvider);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: AppColors.warmSurface,
-      builder: (sheetContext) => FractionallySizedBox(
-        heightFactor: 0.82,
-        child: SafeArea(
-          top: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '切换当前宠物',
-                      style: Theme.of(context).textTheme.headlineSmall,
+      builder: (sheetContext) => Consumer(
+        builder: (sheetBodyContext, sheetRef, _) {
+          final pets = sheetRef.watch(petsProvider).value ?? const <Pet>[];
+          final currentId = sheetRef.watch(currentPetIdProvider);
+          return FractionallySizedBox(
+            heightFactor: 0.82,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      '首页、日历和提醒会同步切换；小万只会使用你明确选择的宠物与记录。',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.inkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Expanded(
-                      child: ListView.separated(
-                        itemCount: pets.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.xs),
-                        itemBuilder: (context, index) {
-                          final pet = pets[index];
-                          final selected = pet.id == currentId;
-                          return ListTile(
-                            key: Key('pet-option-${pet.id}'),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                              vertical: AppSpacing.xxs,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ColoredBox(
+                          key: const Key('pet-switcher-header'),
+                          color: AppColors.warmSurface,
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.md,
                             ),
-                            tileColor: selected
-                                ? AppColors.orangeSoft
-                                : AppColors.warmWhite,
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: AppRadius.medium,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '切换当前宠物',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  '首页、日历和提醒会同步切换；小万只会使用你明确选择的宠物与记录。',
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(color: AppColors.inkMuted),
+                                ),
+                              ],
                             ),
-                            leading: PersistedPetAvatar(pet: pet, size: 46),
-                            title: Text(pet.name),
-                            subtitle: Text(pet.subtitle),
-                            trailing: selected
-                                ? const Icon(
-                                    Icons.check_circle_rounded,
-                                    color: AppColors.orange,
-                                  )
-                                : const Icon(Icons.chevron_right_rounded),
-                            onTap: () async {
-                              await ref
-                                  .read(petMutationProvider.notifier)
-                                  .selectPet(pet.id);
-                              if (!sheetContext.mounted) {
-                                return;
-                              }
-                              Navigator.of(sheetContext).pop();
-                            },
-                          );
-                        },
-                      ),
+                          ),
+                        ),
+                        Expanded(
+                          child: ClipRect(
+                            clipBehavior: Clip.hardEdge,
+                            child: Material(
+                              key: const Key('pet-switcher-list-viewport'),
+                              color: AppColors.warmSurface,
+                              child: ListView.separated(
+                                padding: EdgeInsets.zero,
+                                itemCount: pets.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: AppSpacing.xs),
+                                itemBuilder: (context, index) {
+                                  final pet = pets[index];
+                                  final selected = pet.id == currentId;
+                                  return ListTile(
+                                    key: Key('pet-option-${pet.id}'),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: AppSpacing.xxs,
+                                    ),
+                                    tileColor: selected
+                                        ? AppColors.orangeSoft
+                                        : AppColors.warmWhite,
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: AppRadius.medium,
+                                    ),
+                                    leading: PersistedPetAvatar(
+                                      pet: pet,
+                                      size: 46,
+                                    ),
+                                    title: Text(pet.name),
+                                    subtitle: Text(pet.subtitle),
+                                    trailing: selected
+                                        ? const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: AppColors.orange,
+                                          )
+                                        : const Icon(
+                                            Icons.chevron_right_rounded,
+                                          ),
+                                    onTap: () async {
+                                      await sheetRef
+                                          .read(petMutationProvider.notifier)
+                                          .selectPet(pet.id);
+                                      if (!sheetContext.mounted) {
+                                        return;
+                                      }
+                                      Navigator.of(sheetContext).pop();
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                        ColoredBox(
+                          key: const Key('pet-switcher-footer'),
+                          color: AppColors.warmSurface,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.sm),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                key: const Key('switcher-add-pet-button'),
+                                onPressed: () async {
+                                  Navigator.of(sheetContext).pop();
+                                  final pet = await context.push<Pet>(
+                                    '/pets/select?origin=switcher',
+                                  );
+                                  if (!context.mounted || pet == null) {
+                                    return;
+                                  }
+                                  showAppSuccessFeedback(
+                                    context,
+                                    '已添加并切换到${pet.name}',
+                                  );
+                                  _showPetSwitcher(context, ref);
+                                },
+                                icon: const Icon(Icons.add_rounded),
+                                label: const Text('添加新宠物'),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        key: const Key('switcher-add-pet-button'),
-                        onPressed: () async {
-                          Navigator.of(sheetContext).pop();
-                          final pet = await context.push<Pet>(
-                            '/pets/select?origin=switcher',
-                          );
-                          if (!context.mounted || pet == null) {
-                            return;
-                          }
-                          showAppSuccessFeedback(context, '已添加并切换到${pet.name}');
-                          _showPetSwitcher(context, ref);
-                        },
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('添加新宠物'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

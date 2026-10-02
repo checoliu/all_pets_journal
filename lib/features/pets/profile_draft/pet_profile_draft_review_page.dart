@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_labeled_field.dart';
 import '../../../core/widgets/app_tag.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/pet_portrait.dart';
@@ -451,12 +452,12 @@ class _DraftTextField extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextFormField(
-            initialValue: displayValue,
-            enabled: enabled,
-            decoration: InputDecoration(
-              labelText: label,
-              hintText: '暂时无法可靠判断，请你填写',
+          AppLabeledField(
+            label: label,
+            child: TextFormField(
+              initialValue: displayValue,
+              enabled: enabled,
+              decoration: InputDecoration(hintText: '暂时无法可靠判断，请你填写'),
             ),
           ),
           if (candidate != null) ...[

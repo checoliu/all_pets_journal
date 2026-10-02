@@ -440,7 +440,9 @@ void main() {
   });
 
   testWidgets('从切换宠物添加后新宠物成为当前宠物', (tester) async {
-    final container = _container();
+    final container = _container(
+      petRepository: InMemoryPetRepository([mockPets.first]),
+    );
     await _pump(tester, container);
     await tester.tap(find.byKey(const Key('pet-switch-button')));
     await tester.pumpAndSettle();
@@ -452,9 +454,16 @@ void main() {
 
     await _savePet(tester);
 
-    expect(container.read(currentPetProvider)?.name, '当前新宠');
+    final created = container.read(currentPetProvider);
+    expect(created?.name, '当前新宠');
     expect(find.text('切换当前宠物'), findsOneWidget);
-    expect(find.text('当前新宠'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('pet-switcher-list-viewport')),
+        matching: find.byKey(Key('pet-option-${created!.id}')),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('快速双击添加宠物只新增一只', (tester) async {
@@ -502,6 +511,8 @@ void main() {
     await _pump(tester, container, initialLocation: '/pets/add?species=cat');
     final male = find.byKey(const Key('pet-gender-male'));
 
+    await tester.ensureVisible(male);
+    await tester.pumpAndSettle();
     await tester.tap(male);
     await tester.pump();
 
@@ -642,9 +653,7 @@ void main() {
     expect(
       tester
           .widget<IconButton>(
-            find.byKey(
-              const Key('complete-reminder-task-reminder-cat-1'),
-            ),
+            find.byKey(const Key('complete-reminder-task-reminder-cat-1')),
           )
           .onPressed,
       isNotNull,
@@ -689,10 +698,7 @@ void main() {
       hasLength(completionCount),
     );
     expect(complete, findsOneWidget);
-    expect(
-      tester.widget<IconButton>(complete).onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<IconButton>(complete).onPressed, isNotNull);
   });
 
   testWidgets('提醒完成事实只写入 CareTask 与 CareCompletion', (tester) async {
