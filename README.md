@@ -2,6 +2,16 @@
 
 “万宠日记”是一个使用 Flutter 构建的 Flutter 原生本地优先 App，面向多物种宠物档案、记录、提醒与照护事实管理。项目保留 Web 构建支持；在 `WEB-P0` 解除前，不对 Web 的生产级刷新后持久化做承诺。
 
+## License / 使用许可
+
+Copyright (c) 2026 刘启楠 (Leon Liu). All rights reserved.
+
+未经作者事先书面同意，任何人不得使用、复制、修改、分发或基于本项目创建衍生作品。如需使用本项目，必须先获得作者同意。
+
+You may not use, copy, modify, distribute, or create derivative works from this project without the author's prior written permission. If you want to use this project, you must obtain the author's permission first.
+
+详见 [LICENSE](LICENSE)。
+
 ## 当前技术栈
 
 - Flutter 3.44.8 / Dart 3.12.2
